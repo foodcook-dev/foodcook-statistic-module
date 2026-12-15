@@ -16,6 +16,25 @@ export function VerificationBadge({ verified }: VerificationBadgeProps) {
   );
 }
 
+const PLATFORM_COLORS: Record<string, string> = {
+  식자재쿡: '#fe5c2b',
+  브랜드쿡: '#569a43',
+};
+
+export function PlatformBadge({ value }: { value?: string }) {
+  if (!value) return null;
+  const color = PLATFORM_COLORS[value];
+  if (!color) return <span>{value}</span>;
+  return (
+    <span
+      className="inline-flex h-5 items-center rounded-full px-2 text-[11px] leading-none font-medium"
+      style={{ color, backgroundColor: `${color}1a`, boxShadow: `inset 0 0 0 1px ${color}40` }}
+    >
+      {value}
+    </span>
+  );
+}
+
 export const columnDefs: ColDef<UserRow>[] = [
   {
     headerName: 'ID',
@@ -35,8 +54,10 @@ export const columnDefs: ColDef<UserRow>[] = [
     field: 'platform_display',
     flex: 0.7,
     headerClass: 'centered',
+    cellRenderer: (params: any) => <PlatformBadge value={params.value} />,
     cellStyle: {
       display: 'flex',
+      alignItems: 'center',
       justifyContent: 'center',
     },
   },
@@ -71,7 +92,9 @@ export const columnDefs: ColDef<UserRow>[] = [
     field: 'date_joined',
     valueFormatter: (params) => {
       if (!params.value) return '';
-      return dayjs(params.value).format('YYYY년 MM월 DD일 HH:mm:ss');
+      const date = dayjs(params.value);
+      const meridiem = date.hour() < 12 ? '오전' : '오후';
+      return `${date.format('YY.MM.DD')} ${meridiem} ${date.format('hh:mm:ss')}`;
     },
   },
 ];
