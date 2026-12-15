@@ -8,6 +8,7 @@ import { UserDetailResponse } from '@/types/user-management';
 export default function UserCard({ userId, data }: { userId: string; data: UserDetailResponse }) {
   const navigate = useNavigate();
   const formatDate = (iso: string) => dayjs(iso).format('YYYY년 MM월 DD일 HH:mm');
+  const formatWon = (amount?: number | null) => `${(amount ?? 0).toLocaleString()}원`;
   const formatPhone = (num: string) => num?.replace(/^(\d{3})(\d{4})(\d{4})$/, '$1-$2-$3');
 
   return (
@@ -65,10 +66,27 @@ export default function UserCard({ userId, data }: { userId: string; data: UserD
           <InfoRow label="환불 예금주" value={data.refund_account_info?.holder_name} />
           <InfoRow label="추천인" value={data.recommender_display ?? undefined} />
           <InfoRow label="추천인 코드" value={data.referral_code ?? undefined} />
-          <InfoRow label="지난달 매출" value={`${data.last_month_sales.toLocaleString()}원`} />
           <InfoRow label="가입일" value={formatDate(data.date_joined)} />
         </div>
       </div>
+
+      {/* 결제 정보 */}
+      {data.revenue_info && (
+        <div className="border-border border-t px-5 py-4">
+          <p className="text-contrast/90 mb-2.5 text-sm font-medium tracking-widest">매출 정보</p>
+          <div className="text-[12px]">
+            <InfoRow label="누적 매출액" value={formatWon(data.revenue_info.total_paid_amount)} />
+            <InfoRow
+              label="이번달 매출액"
+              value={formatWon(data.revenue_info.this_month_paid_amount)}
+            />
+            <InfoRow
+              label="지난달 매출액"
+              value={formatWon(data.revenue_info.last_month_paid_amount)}
+            />
+          </div>
+        </div>
+      )}
 
       {/* NICE 인증 정보 */}
       {data.nice_verification_info && (

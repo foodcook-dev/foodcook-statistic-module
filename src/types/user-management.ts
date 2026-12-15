@@ -45,6 +45,11 @@ export type UserDetailResponse = {
     bank_name: string;
     holder_name: string;
   };
+  revenue_info: {
+    total_paid_amount: number;
+    this_month_paid_amount: number;
+    last_month_paid_amount: number;
+  };
   nice_verification_info: {
     id: number;
     authority: string;
