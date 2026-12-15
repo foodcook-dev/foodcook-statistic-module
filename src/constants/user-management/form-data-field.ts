@@ -28,6 +28,10 @@ export const toRefundFields = (info: UserInfo, prefix?: string) => ({
   prefix,
 });
 
+// datetime-local 값('2026-12-15T17:10')을 서버 전송 형식('2026-12-15T17:10:00+09:00')으로 변환
+export const toKstIso = (value?: string | null) =>
+  value ? `${value.slice(0, 16)}:00+09:00` : null;
+
 export const toUserEditFields = (info: UserInfo) => ({
   fields: {
     nickname: info.nickname,
@@ -37,6 +41,7 @@ export const toUserEditFields = (info: UserInfo) => ({
     recommender: info.recommender || '',
     referral_code: info.referral_code || '',
     memo: info.memo || '',
+    deleted_at: toKstIso(info.deleted_at),
     refund_account_info: {
       bank_code: info.bank_code || null,
       account_number: info.account_number || null,

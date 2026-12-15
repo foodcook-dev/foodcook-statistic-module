@@ -4,10 +4,10 @@ import dayjs from 'dayjs';
 import { VerificationBadge } from '@/components/modules/user-management/detail/VerificationBadge';
 import { InfoRow } from './InfoRow';
 import { UserDetailResponse } from '@/types/user-management';
+import { formatShortDateTime } from '@/utils/date';
 
 export default function UserCard({ userId, data }: { userId: string; data: UserDetailResponse }) {
   const navigate = useNavigate();
-  const formatDate = (iso: string) => dayjs(iso).format('YYYY년 MM월 DD일 HH:mm');
   const formatWon = (amount?: number | null) => `${(amount ?? 0).toLocaleString()}원`;
   const formatPhone = (num: string) => num?.replace(/^(\d{3})(\d{4})(\d{4})$/, '$1-$2-$3');
 
@@ -66,7 +66,16 @@ export default function UserCard({ userId, data }: { userId: string; data: UserD
           <InfoRow label="환불 예금주" value={data.refund_account_info?.holder_name} />
           <InfoRow label="추천인" value={data.recommender_display ?? undefined} />
           <InfoRow label="추천인 코드" value={data.referral_code ?? undefined} />
-          <InfoRow label="가입일" value={formatDate(data.date_joined)} />
+          <InfoRow
+            label="가입일시"
+            value={<span className="tabular-nums">{formatShortDateTime(data.date_joined)}</span>}
+          />
+          {data.deleted_at && (
+            <InfoRow
+              label="삭제일시"
+              value={<span className="tabular-nums">{formatShortDateTime(data.deleted_at)}</span>}
+            />
+          )}
         </div>
       </div>
 
@@ -118,7 +127,14 @@ export default function UserCard({ userId, data }: { userId: string; data: UserD
                 ) : undefined
               }
             />
-            <InfoRow label="인증일시" value={formatDate(data.nice_verification_info.verified_at)} />
+            <InfoRow
+              label="인증일시"
+              value={
+                <span className="tabular-nums">
+                  {formatShortDateTime(data.nice_verification_info.verified_at)}
+                </span>
+              }
+            />
           </div>
         </div>
       )}

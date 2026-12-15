@@ -21,8 +21,16 @@ interface UserInfoSectionProps {
 
 export const UserInfoSection = forwardRef<UserInfoSectionRef, UserInfoSectionProps>(
   function UserInfoSection({ initialData, mode = 'create' }, ref) {
-    const { form, errors, onChange, onSelectChange, onBankVerify, bankVerified, validate } =
-      useUserInfoForm(initialData, mode);
+    const {
+      form,
+      errors,
+      onChange,
+      onSelectChange,
+      onBankVerify,
+      onDeletedNow,
+      bankVerified,
+      validate,
+    } = useUserInfoForm(initialData, mode);
 
     const { data: bankOptions = [] } = useQuery({
       queryKey: ['bankList'],
@@ -151,6 +159,29 @@ export const UserInfoSection = forwardRef<UserInfoSectionRef, UserInfoSectionPro
           onChange={onChange}
           placeholder="관리자 메모를 입력하세요."
         />
+
+        {mode === 'edit' && (
+          <div className="grid grid-cols-2 gap-3">
+            <div className="flex items-start gap-2">
+              <div className="flex-1">
+                <LabeledInput
+                  id="deleted_at"
+                  name="deleted_at"
+                  type="datetime-local"
+                  label="삭제일시"
+                  max="9999-12-31T23:59"
+                  error={errors.deleted_at}
+                  value={form.deleted_at ?? ''}
+                  onChange={onChange}
+                  helperText="삭제일시가 채워지면 계정은 비활성화됩니다."
+                />
+              </div>
+              <Button type="button" variant="outline" className="mt-[22px]" onClick={onDeletedNow}>
+                현재 시간
+              </Button>
+            </div>
+          </div>
+        )}
 
         <hr className="border-border my-1" />
 

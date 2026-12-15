@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import dayjs from 'dayjs';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
@@ -81,6 +82,9 @@ export default function UserEdit() {
             recommender: userInfo.recommender,
             referral_code: userInfo.referral_code ?? '',
             memo: userInfo.memo ?? '',
+            deleted_at: userInfo.deleted_at
+              ? dayjs(userInfo.deleted_at).format('YYYY-MM-DDTHH:mm')
+              : '',
             bank_code: userInfo.refund_account_info?.bank_code ?? '',
             account_number: userInfo.refund_account_info?.account_number ?? '',
             account_holder: userInfo.refund_account_info?.holder_name ?? '',

@@ -38,6 +38,7 @@ export type UserDetailResponse = {
   memo: string;
   is_sales_verified: boolean;
   is_deleted: boolean;
+  deleted_at: string | null;
   is_nice_verified: boolean;
   refund_account_info: {
     account_number: string;
@@ -163,6 +164,8 @@ export type UserInfo = {
   bank_code: string | null;
   account_number: string | null;
   account_holder: string | null;
+  // 수정 모드 전용. 'YYYY-MM-DDTHH:mm' (datetime-local 입력값, KST 기준)
+  deleted_at?: string | null;
 };
 
 export interface SalesCompanyInfo {

@@ -1,7 +1,7 @@
 import { ColDef } from 'ag-grid-community';
-import dayjs from 'dayjs';
 import { Check, X } from 'lucide-react';
 import { UserRow } from './row-structure';
+import { formatShortDateTime } from '@/utils/date';
 
 interface VerificationBadgeProps {
   verified: boolean;
@@ -90,11 +90,6 @@ export const columnDefs: ColDef<UserRow>[] = [
   {
     headerName: '가입일',
     field: 'date_joined',
-    valueFormatter: (params) => {
-      if (!params.value) return '';
-      const date = dayjs(params.value);
-      const meridiem = date.hour() < 12 ? '오전' : '오후';
-      return `${date.format('YY.MM.DD')} ${meridiem} ${date.format('hh:mm:ss')}`;
-    },
+    valueFormatter: (params) => formatShortDateTime(params.value),
   },
 ];

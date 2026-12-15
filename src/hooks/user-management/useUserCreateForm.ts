@@ -21,7 +21,13 @@ export function useUserInfoForm(
     ...initialData,
   });
   const [errors, setErrors] = useState<Partial<Record<keyof UserInfo, string>>>({});
-  const [bankVerified, setBankVerified] = useState(false);
+
+  const [bankVerified, setBankVerified] = useState(
+    mode === 'edit' &&
+      !!initialData?.bank_code &&
+      !!initialData?.account_number &&
+      !!initialData?.account_holder,
+  );
 
   // input 필드 변경 핸들러
   const onChange = useCallback(
@@ -41,6 +47,12 @@ export function useUserInfoForm(
     },
     [],
   );
+
+  // 삭제일시를 현재 일시(KST)로 채우기 — datetime-local 형식 'YYYY-MM-DDTHH:mm'
+  const onDeletedNow = useCallback(() => {
+    const now = new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' });
+    setUserInfoForm((prev) => ({ ...prev, deleted_at: now.slice(0, 16).replace(' ', 'T') }));
+  }, []);
 
   // select 필드 변경 핸들러
   const onSelectChange = useCallback((field: keyof UserInfo, value: string) => {
@@ -96,6 +108,12 @@ export function useUserInfoForm(
     if (userInfoForm.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(userInfoForm.email)) {
       next.email = '올바른 이메일 형식이 아닙니다.';
     }
+    // 삭제일시가 일부만 입력된 경우(예: 시/분 비움)는 빈 값으로 전송되어 삭제가 해제되므로 막는다.
+    // 부분 입력 상태에서는 input 값이 ''라 change 이벤트가 오지 않아, DOM의 validity로 확인한다.
+    const deletedAtInput = document.getElementById('deleted_at') as HTMLInputElement | null;
+    if (mode === 'edit' && deletedAtInput?.validity.badInput) {
+      next.deleted_at = '삭제일시를 끝까지 입력해주세요.';
+    }
     if ((userInfoForm.bank_code || userInfoForm.account_number) && !bankVerified) {
       next.bank_code = '계좌 검증을 통해\n예금주를 확인해주세요.';
     }
@@ -109,6 +127,7 @@ export function useUserInfoForm(
     onChange,
     onSelectChange,
     onBankVerify,
+    onDeletedNow,
     bankVerified,
     validate,
   };
