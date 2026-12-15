@@ -103,8 +103,21 @@ export default function UserCard({ userId, data }: { userId: string; data: UserD
             />
             <InfoRow label="성별" value={data.nice_verification_info.gender} />
             <InfoRow label="국적" value={data.nice_verification_info.national_info} />
-            <InfoRow label="통신사" value={data.nice_verification_info.mobile_co} />
-            <InfoRow label="인증 번호" value={formatPhone(data.nice_verification_info.mobile_no)} />
+            <InfoRow
+              label="인증 휴대폰"
+              value={
+                data.nice_verification_info.mobile_co || data.nice_verification_info.mobile_no ? (
+                  <>
+                    {data.nice_verification_info.mobile_co && (
+                      <span className="text-contrast/60 mr-1 font-normal">
+                        {data.nice_verification_info.mobile_co}
+                      </span>
+                    )}
+                    {formatPhone(data.nice_verification_info.mobile_no)}
+                  </>
+                ) : undefined
+              }
+            />
             <InfoRow label="인증일시" value={formatDate(data.nice_verification_info.verified_at)} />
           </div>
         </div>
