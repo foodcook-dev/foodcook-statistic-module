@@ -43,7 +43,20 @@ export const columnDefs: ColDef<UserRow>[] = [
     headerClass: 'centered',
     cellStyle: { textAlign: 'center' },
   },
-  { headerName: '사용자 ID', field: 'username' },
+  {
+    headerName: '사용자 ID',
+    field: 'username',
+    cellRenderer: (params: any) => (
+      <span className="inline-flex items-center gap-1.5">
+        {params.value}
+        {params.data?.is_deleted && (
+          <span className="inline-flex h-5 items-center rounded-full bg-red-500/10 px-2 text-[11px] leading-none font-medium text-red-500 ring-1 ring-red-500/25">
+            비활성화
+          </span>
+        )}
+      </span>
+    ),
+  },
   { headerName: '닉네임', field: 'nickname' },
   { headerName: '상호명', field: 'b_nm' },
   { headerName: '프랜차이즈', field: 'franchise_display' },

@@ -70,12 +70,6 @@ export default function UserCard({ userId, data }: { userId: string; data: UserD
             label="가입일시"
             value={<span className="tabular-nums">{formatShortDateTime(data.date_joined)}</span>}
           />
-          {data.deleted_at && (
-            <InfoRow
-              label="삭제일시"
-              value={<span className="tabular-nums">{formatShortDateTime(data.deleted_at)}</span>}
-            />
-          )}
         </div>
       </div>
 

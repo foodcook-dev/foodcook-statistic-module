@@ -173,7 +173,7 @@ export const UserInfoSection = forwardRef<UserInfoSectionRef, UserInfoSectionPro
                   error={errors.deleted_at}
                   value={form.deleted_at ?? ''}
                   onChange={onChange}
-                  helperText="삭제일시가 채워지면 계정은 비활성화됩니다."
+                  helperText="삭제일시를 입력하면 계정이 비활성화됩니다."
                 />
               </div>
               <Button type="button" variant="outline" className="mt-[22px]" onClick={onDeletedNow}>

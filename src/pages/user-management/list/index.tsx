@@ -228,6 +228,7 @@ export default function UserManagementList() {
         animateRows={false}
         suppressRowTransform={true}
         rowClass="cursor-pointer"
+        rowClassRules={{ 'opacity-50': (params) => !!params.data?.is_deleted }}
       />
     </div>
   );
