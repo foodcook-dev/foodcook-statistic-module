@@ -1,9 +1,10 @@
 import axios from 'axios';
 import { PATH } from '@/constants/api-path';
 import { getCurrentToken } from '@/utils/token';
+import { recordApiLog } from '@/libs/dev-api-monitor';
 
 // 기본 API 인스턴스
-const createInstance = (baseURL?: string) => {
+const createInstance = (baseURL?: string, serverName = 'API') => {
   const instance = axios.create({
     baseURL: baseURL || PATH.base,
   });
@@ -17,11 +18,32 @@ const createInstance = (baseURL?: string) => {
         newConfig.headers.Authorization = `Bearer ${token}`;
       }
 
-      // newConfig.headers.Authorization = `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6ImFkbWluIiwibmlja25hbWUiOiJcdWJjMzBcdWMxYTFcdWQ1NThcdWM5YzBcdWI5YzhcdWMxMzhcdWM2OTRcdWQxNGNcdWMyYTRcdWQyYjhcdWM3ODVcdWIyYzhcdWIyZTQoYWRtaW4pIiwicGhvbmVfbnVtIjoiMDEwMzQzMzU2NzMiLCJwaG9uZV9udW1iZXIiOiIwMTAzNDMzNTY3MyIsImVtYWlsIjoieWFyZ2V1NThAZ21haWwuY29tIiwiY2FydCI6IjEiLCJwb2ludCI6eyJpZCI6NCwicG9pbnQiOjEwNjQ5fSwiZXhwIjoxNzc5MTcxNzkxLCJpYXQiOjE3NzM5ODc3OTF9.NjejLPfDqbAQnuscIsi-YUqoK-eFL7Iw0hGQ9rL77SE`;
+      // newConfig.headers.Authorization = `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6ImFkbWluIiwicGhvbmVfbnVtIjoiMDEwMzQzMzU2NzMiLCJwaG9uZV9udW1iZXIiOiIwMTAzNDMzNTY3MyIsImVtYWlsIjoieWFyZ2V1NThAZ21haWwuY29tIn0.OyqgJy7_fE4gleCI5yvi7muDkoiRHtf0ZE0-vlro3zc`;
       return newConfig;
     },
     (err) => Promise.reject(err),
   );
+
+  // 개발 환경 전용: 요청 결과를 DevApiBadge에 기록 (에러는 그대로 다음 핸들러로 전달)
+  if (import.meta.env.DEV) {
+    const log = (config: any, status: number | 'ERR') =>
+      recordApiLog({
+        server: serverName,
+        method: (config?.method ?? 'get').toUpperCase(),
+        url: `${config?.baseURL ?? ''}${config?.url ?? ''}`,
+        status,
+      });
+    instance.interceptors.response.use(
+      (response) => {
+        log(response.config, response.status);
+        return response;
+      },
+      (error) => {
+        log(error?.config, error?.response?.status ?? 'ERR');
+        return Promise.reject(error);
+      },
+    );
+  }
 
   instance.interceptors.response.use(undefined, (error) => {
     const { response } = error;
@@ -50,10 +72,10 @@ const createInstance = (baseURL?: string) => {
 };
 
 // 대시보드 API 인스턴스
-const API = createInstance();
+const API = createInstance(undefined, 'API');
 // ERP API 인스턴스 (야채매입, 사용자통합관리)
-const ERP_API = createInstance(PATH.erp);
+const ERP_API = createInstance(PATH.erp, 'ERP_API');
 
-const TEST_ERP_API = createInstance(PATH.test_erp);
+const TEST_ERP_API = createInstance(PATH.test_erp, 'TEST_ERP_API');
 
 export { API, ERP_API, TEST_ERP_API };

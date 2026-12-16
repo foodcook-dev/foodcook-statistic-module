@@ -48,6 +48,14 @@ export function useUserInfoForm(
     [],
   );
 
+  // 삭제일시 비우기(삭제 해제)
+  const [deletedAtResetKey, setDeletedAtResetKey] = useState(0);
+  const onDeletedClear = useCallback(() => {
+    setUserInfoForm((prev) => ({ ...prev, deleted_at: '' }));
+    setErrors((prev) => (prev.deleted_at ? { ...prev, deleted_at: undefined } : prev));
+    setDeletedAtResetKey((k) => k + 1);
+  }, []);
+
   // 삭제일시를 현재 일시(KST)로 채우기 — datetime-local 형식 'YYYY-MM-DDTHH:mm'
   const onDeletedNow = useCallback(() => {
     const now = new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' });
@@ -128,6 +136,8 @@ export function useUserInfoForm(
     onSelectChange,
     onBankVerify,
     onDeletedNow,
+    onDeletedClear,
+    deletedAtResetKey,
     bankVerified,
     validate,
   };

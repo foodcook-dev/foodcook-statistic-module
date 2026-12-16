@@ -1,5 +1,5 @@
 import { ColDef } from 'ag-grid-community';
-import { Check, X } from 'lucide-react';
+import { Check, Trash2, X } from 'lucide-react';
 import { UserRow } from './row-structure';
 import { formatShortDateTime } from '@/utils/date';
 
@@ -41,22 +41,19 @@ export const columnDefs: ColDef<UserRow>[] = [
     field: 'id',
     flex: 0.5,
     headerClass: 'centered',
-    cellStyle: { textAlign: 'center' },
-  },
-  {
-    headerName: '사용자 ID',
-    field: 'username',
     cellRenderer: (params: any) => (
       <span className="inline-flex items-center gap-1.5">
         {params.value}
-        {params.data?.is_deleted && (
-          <span className="inline-flex h-5 items-center rounded-full bg-red-500/10 px-2 text-[11px] leading-none font-medium text-red-500 ring-1 ring-red-500/25">
-            비활성화
-          </span>
-        )}
+        <span className="inline-flex w-4 justify-center">
+          {params.data?.is_deleted && (
+            <Trash2 className="h-3.5 w-3.5 text-red-500" aria-label="삭제된 사용자" />
+          )}
+        </span>
       </span>
     ),
+    cellStyle: { textAlign: 'center' },
   },
+  { headerName: '사용자 ID', field: 'username' },
   { headerName: '닉네임', field: 'nickname' },
   { headerName: '상호명', field: 'b_nm' },
   { headerName: '프랜차이즈', field: 'franchise_display' },

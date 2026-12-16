@@ -28,6 +28,8 @@ export const UserInfoSection = forwardRef<UserInfoSectionRef, UserInfoSectionPro
       onSelectChange,
       onBankVerify,
       onDeletedNow,
+      onDeletedClear,
+      deletedAtResetKey,
       bankVerified,
       validate,
     } = useUserInfoForm(initialData, mode);
@@ -161,25 +163,41 @@ export const UserInfoSection = forwardRef<UserInfoSectionRef, UserInfoSectionPro
         />
 
         {mode === 'edit' && (
-          <div className="grid grid-cols-2 gap-3">
-            <div className="flex items-start gap-2">
-              <div className="flex-1">
-                <LabeledInput
-                  id="deleted_at"
-                  name="deleted_at"
-                  type="datetime-local"
-                  label="삭제일시"
-                  max="9999-12-31T23:59"
-                  error={errors.deleted_at}
-                  value={form.deleted_at ?? ''}
-                  onChange={onChange}
-                  helperText="삭제일시를 입력하면 계정이 비활성화됩니다."
-                />
+          <div className="flex flex-col gap-1.5">
+            <div className="grid grid-cols-2 items-end gap-3">
+              <div className="flex items-end gap-2">
+                <div className="flex-1">
+                  <LabeledInput
+                    key={deletedAtResetKey}
+                    id="deleted_at"
+                    name="deleted_at"
+                    type="datetime-local"
+                    label="삭제일시"
+                    max="9999-12-31T23:59"
+                    value={form.deleted_at ?? ''}
+                    onChange={onChange}
+                    className={errors.deleted_at ? 'border-red-500/60' : undefined}
+                  />
+                </div>
+                <Button type="button" variant="outline" onClick={onDeletedNow}>
+                  현재 시간 입력
+                </Button>
+                {form.deleted_at && (
+                  <Button type="button" variant="outline" onClick={onDeletedClear}>
+                    삭제 해제
+                  </Button>
+                )}
               </div>
-              <Button type="button" variant="outline" className="mt-[22px]" onClick={onDeletedNow}>
-                현재 시간
-              </Button>
             </div>
+            {errors.deleted_at ? (
+              <p className="text-xs text-red-500">{errors.deleted_at}</p>
+            ) : (
+              <p className="text-contrast/40 text-xs">
+                {form.deleted_at
+                  ? '삭제일시를 입력하면 계정이 비활성화 됩니다. 되돌리려면 ‘삭제 해제’를 누른 뒤 저장하세요.'
+                  : '삭제일시를 입력하면 계정이 비활성화 됩니다.'}
+              </p>
+            )}
           </div>
         )}
 

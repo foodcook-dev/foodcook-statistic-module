@@ -55,7 +55,7 @@ export default function UserManagementDetail() {
           className="flex shrink-0 items-center gap-2 rounded-md border border-red-500/25 bg-red-500/10 px-4 py-2.5 text-sm text-red-500"
         >
           <TriangleAlert className="h-4 w-4 shrink-0" />
-          <span className="font-medium">비활성화 처리된 사용자입니다.</span>
+          <span className="font-medium">삭제된 사용자입니다.</span>
           {userInfo.deleted_at && (
             <span className="tabular-nums">{formatShortDateTime(userInfo.deleted_at)}</span>
           )}
