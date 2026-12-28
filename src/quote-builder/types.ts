@@ -1,0 +1,191 @@
+// 견적서 프로토타입 타입 — 계산 규칙은 docs/estimate-ui.md, 화면 말은 config/labels.ts
+
+/** 가격 설정(내부 값) */
+export type PriceMode =
+  | 'inherit'
+  | 'fixed_price'
+  | 'fixed_discount'
+  | 'fixed_margin'
+  | 'no_discount'
+  | 'hidden';
+/** 견적가 견적서 기본값 — 상품별 방식이 inherit 인 줄에 쓴다 */
+export interface PriceDefault {
+  mode: 'fixed_discount' | 'fixed_margin' | 'no_discount';
+  value: number | null;
+}
+
+/** 물류수수료 · 장려금 정하는 방식 — inherit 는 견적서 기본값을 따른다 */
+export type FeeMode = 'inherit' | 'rate' | 'amount' | 'none';
+
+export interface FeeSetting {
+  mode: FeeMode;
+  /** rate 는 %, amount 는 원. inherit · none 은 null */
+  value: number | null;
+}
+
+export type FeeKind = 'logistics' | 'incentive';
+
+/** 계산 설정(관리자 전용) — D2 기준금액 · D5 원 단위 처리 */
+export interface CalcSettings {
+  basis: 'estimate' | 'purchase';
+  rounding: 'ten' | 'one';
+}
+
+/** 견적서 한 줄(편집 대상) */
+export interface QuoteLine {
+  id: number;
+  productId: number;
+  name: string;
+  category: string;
+  company: string;
+  /** 기본가 */
+  listPrice: number;
+  /** 실제 매입가 — 없으면 null */
+  purchase: number | null;
+  /** 계산서 매입가(백마진) — 실제와 다를 때만 */
+  invoicePurchase: number | null;
+  invoiceMemo: string;
+  mode: PriceMode;
+  /** fixed_price 원 · fixed_discount % · fixed_margin % · 나머지 null */
+  value: number | null;
+  logistics: FeeSetting;
+  incentive: FeeSetting;
+  /** 목업 예시 줄 */
+  synthetic?: boolean;
+}
+
+/** 견적서 밖 주문 상품 — 가격은 못 고치고 물류수수료 · 장려금만 */
+export interface ExtraLine {
+  productId: number;
+  name: string;
+  category: string;
+  listPrice: number;
+  purchase: number | null;
+  rulePrice: number;
+  ruleLabel: string;
+  avgPrice: number;
+  monthlyQty: number;
+  logistics: FeeSetting;
+  incentive: FeeSetting;
+}
+
+/** 견적서 편집 내용 한 벌 — "현재 적용 중" 과 "작성 중(요청안)" 이 같은 모양이다 */
+export interface QuoteDraft {
+  estimateId: number;
+  lines: QuoteLine[];
+  extras: ExtraLine[];
+  feeDefaults: Record<FeeKind, FeeSetting>;
+  /** 견적가 기본값 — 예전에 저장한 작성본에는 없을 수 있다 */
+  priceDefault?: PriceDefault;
+  settings: CalcSettings;
+}
+
+export interface EstimateMeta {
+  id: number;
+  franchiseId: number;
+  franchiseName: string;
+  contractType: string;
+  startDate: string;
+  endDate: string;
+  statusLabel: string;
+  partners: string[];
+  productCount: number;
+  defaults: { integrated: number; pb: number; nb: number };
+  categoryRules: { category: string; rate: number; partner: string; note: string }[];
+}
+
+export interface SalesInfo {
+  qty: number;
+  monthlyQty: number;
+  orders: number;
+  lastOrderAt: string | null;
+  avgPrice: number;
+}
+
+export interface SalesData {
+  label: string;
+  days: number;
+  stores: number;
+  products: Record<string, SalesInfo>;
+}
+
+/* ───────── 계산 결과 ───────── */
+
+export type IssueKind = 'quote' | 'logistics' | 'incentive';
+
+export interface LineIssue {
+  kind: IssueKind;
+  level: 'error' | 'warn';
+  /** 원본 문구(expected_totals 와 비교용) */
+  code: string;
+  /** 직원이 읽을 쉬운 문장 */
+  text: string;
+}
+
+export interface FeeResult {
+  amount: number | null;
+  /** 실제로 쓴 설정(기본값을 따른 경우 기본값) */
+  effective: FeeSetting;
+  inherited: boolean;
+  formula: string;
+}
+
+export interface LineResult {
+  key: string;
+  price: number | null;
+  logistics: FeeResult;
+  incentive: FeeResult;
+  final: number | null;
+  monthlyQty: number;
+  lineTotal: number | null;
+  marginRate: number | null;
+  issues: LineIssue[];
+  hasError: boolean;
+  hidden: boolean;
+}
+
+export interface SetTotals {
+  estimate: number;
+  logistics: number;
+  incentive: number;
+  final: number;
+  marginRate: number | null;
+  included: number;
+  noSales: number;
+  excluded: number;
+  hidden: number;
+  share: number;
+}
+
+export interface QuoteCalc {
+  lines: Record<string, LineResult>;
+  extras: Record<string, LineResult>;
+  totals: { quote: SetTotals; extra: SetTotals; all: SetTotals };
+  errorCount: number;
+  warnCount: number;
+}
+
+/* ───────── 결재 ───────── */
+
+export type ApprovalStatus = 'pending' | 'approved' | 'rejected';
+
+export interface ApprovalRequest {
+  id: string;
+  estimateId: number;
+  franchiseName: string;
+  requester: string;
+  requestedAt: string;
+  memo: string;
+  status: ApprovalStatus;
+  /** 요청 당시 적용 중이던 내용 */
+  base: QuoteDraft;
+  /** 요청안 */
+  proposed: QuoteDraft;
+  decidedAt?: string;
+  decidedBy?: string;
+  rejectReason?: string;
+  /** 반려 때 "이 줄 고쳐 주세요" — 줄 id → 코멘트 */
+  lineComments?: Record<string, string>;
+}
+
+export type Role = 'writer' | 'approver';

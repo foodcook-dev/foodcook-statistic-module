@@ -1,0 +1,760 @@
+{
+  "result": true,
+  "estimate": {
+    "id": 321,
+    "lines": [
+      {
+        "id": 24076,
+        "raw": {
+          "price": 9400,
+          "is_hidden": false,
+          "margin_rate": 0,
+          "discount_rate": 0,
+          "is_excepted_from_discount": false
+        },
+        "value": 9400,
+        "product": {
+          "id": 461,
+          "name": "코다노 바삭치즈스틱 1kg EA",
+          "price": 10370,
+          "is_show": true,
+          "purchase": 9020,
+          "quantity": 33,
+          "category_name": "냉동식자재",
+          "is_brandapp_only": false,
+          "temp_company_name": "구창고냉동 11-1",
+          "master_purchase_price": 9020,
+          "recent_purchase_price": 9020
+        },
+        "price_mode": "fixed_price",
+        "product_type": "01",
+        "exclusive_category": false,
+        "product_contracted_name": ""
+      },
+      {
+        "id": 24077,
+        "raw": {
+          "price": 14100,
+          "is_hidden": false,
+          "margin_rate": 0,
+          "discount_rate": 0,
+          "is_excepted_from_discount": false
+        },
+        "value": 14100,
+        "product": {
+          "id": 10715,
+          "name": "코다노 롱치즈스틱 1KG EA",
+          "price": 16920,
+          "is_show": true,
+          "purchase": 13530,
+          "quantity": 0,
+          "category_name": "전용상품",
+          "is_brandapp_only": true,
+          "temp_company_name": "미지정",
+          "master_purchase_price": 13530,
+          "recent_purchase_price": 0
+        },
+        "price_mode": "fixed_price",
+        "product_type": "01",
+        "exclusive_category": false,
+        "product_contracted_name": ""
+      },
+      {
+        "id": 24078,
+        "raw": {
+          "price": 17400,
+          "is_hidden": false,
+          "margin_rate": 0,
+          "discount_rate": 0,
+          "is_excepted_from_discount": false
+        },
+        "value": 17400,
+        "product": {
+          "id": 2569,
+          "name": "코다노 DMC-F(5:5) 치즈 2.5kg EA",
+          "price": 20130,
+          "is_show": true,
+          "purchase": 16500,
+          "quantity": 0,
+          "category_name": "냉동식자재",
+          "is_brandapp_only": false,
+          "temp_company_name": "구창고냉동 5-2",
+          "master_purchase_price": 16500,
+          "recent_purchase_price": 16500
+        },
+        "price_mode": "fixed_price",
+        "product_type": "01",
+        "exclusive_category": false,
+        "product_contracted_name": ""
+      },
+      {
+        "id": 24079,
+        "raw": {
+          "price": 10500,
+          "is_hidden": false,
+          "margin_rate": 0,
+          "discount_rate": 0,
+          "is_excepted_from_discount": false
+        },
+        "value": 10500,
+        "product": {
+          "id": 10716,
+          "name": "맥케인 케이준후라이 2KG EA",
+          "price": 12790,
+          "is_show": true,
+          "purchase": 10230,
+          "quantity": 0,
+          "category_name": "전용상품",
+          "is_brandapp_only": true,
+          "temp_company_name": "미지정",
+          "master_purchase_price": 10230,
+          "recent_purchase_price": 0
+        },
+        "price_mode": "fixed_price",
+        "product_type": "01",
+        "exclusive_category": false,
+        "product_contracted_name": ""
+      },
+      {
+        "id": 24080,
+        "raw": {
+          "price": 10800,
+          "is_hidden": false,
+          "margin_rate": 0,
+          "discount_rate": 0,
+          "is_excepted_from_discount": false
+        },
+        "value": 10800,
+        "product": {
+          "id": 10717,
+          "name": "코다노 불난양념소스 2KG EA",
+          "price": 12790,
+          "is_show": true,
+          "purchase": 10230,
+          "quantity": 0,
+          "category_name": "전용상품",
+          "is_brandapp_only": true,
+          "temp_company_name": "미지정",
+          "master_purchase_price": 10230,
+          "recent_purchase_price": 0
+        },
+        "price_mode": "fixed_price",
+        "product_type": "01",
+        "exclusive_category": false,
+        "product_contracted_name": ""
+      },
+      {
+        "id": 24081,
+        "raw": {
+          "price": 7300,
+          "is_hidden": false,
+          "margin_rate": 0,
+          "discount_rate": 0,
+          "is_excepted_from_discount": false
+        },
+        "value": 7300,
+        "product": {
+          "id": 10700,
+          "name": "코다노 양념치킨소스 2kg EA",
+          "price": 7700,
+          "is_show": true,
+          "purchase": 6930,
+          "quantity": 0,
+          "category_name": "상온 · 냉장 식자재",
+          "is_brandapp_only": false,
+          "temp_company_name": "신창고상온",
+          "master_purchase_price": 6930,
+          "recent_purchase_price": 0
+        },
+        "price_mode": "fixed_price",
+        "product_type": "01",
+        "exclusive_category": false,
+        "product_contracted_name": ""
+      },
+      {
+        "id": 24083,
+        "raw": {
+          "price": 3300,
+          "is_hidden": false,
+          "margin_rate": 0,
+          "discount_rate": 0,
+          "is_excepted_from_discount": false
+        },
+        "value": 3300,
+        "product": {
+          "id": 10195,
+          "name": "재호 냉동피홍합 1kg 봉 국내산",
+          "price": 3510,
+          "is_show": true,
+          "purchase": 2805,
+          "quantity": 39,
+          "category_name": "수산(냉동)",
+          "is_brandapp_only": false,
+          "temp_company_name": "신창고냉동 9-2",
+          "master_purchase_price": 2805,
+          "recent_purchase_price": 2805
+        },
+        "price_mode": "fixed_price",
+        "product_type": "01",
+        "exclusive_category": false,
+        "product_contracted_name": ""
+      },
+      {
+        "id": 24084,
+        "raw": {
+          "price": 10600,
+          "is_hidden": false,
+          "margin_rate": 0,
+          "discount_rate": 0,
+          "is_excepted_from_discount": false
+        },
+        "value": 10600,
+        "product": {
+          "id": 242,
+          "name": "아담스 파마산치즈가루 1kg EA",
+          "price": 11840,
+          "is_show": true,
+          "purchase": 10300,
+          "quantity": 8,
+          "category_name": "상온 · 냉장 식자재",
+          "is_brandapp_only": false,
+          "temp_company_name": "신창고상온 V-3",
+          "master_purchase_price": 10300,
+          "recent_purchase_price": 10300
+        },
+        "price_mode": "fixed_price",
+        "product_type": "01",
+        "exclusive_category": false,
+        "product_contracted_name": ""
+      },
+      {
+        "id": 24085,
+        "raw": {
+          "price": 4700,
+          "is_hidden": false,
+          "margin_rate": 0,
+          "discount_rate": 0,
+          "is_excepted_from_discount": false
+        },
+        "value": 4700,
+        "product": {
+          "id": 10604,
+          "name": "리코스 나쵸칩 454g EA",
+          "price": 5500,
+          "is_show": true,
+          "purchase": 4500,
+          "quantity": 9999,
+          "category_name": "상온 · 냉장 식자재",
+          "is_brandapp_only": true,
+          "temp_company_name": "임시_정성_재고인수",
+          "master_purchase_price": 4500,
+          "recent_purchase_price": 0
+        },
+        "price_mode": "fixed_price",
+        "product_type": "01",
+        "exclusive_category": false,
+        "product_contracted_name": ""
+      },
+      {
+        "id": 24086,
+        "raw": {
+          "price": 11500,
+          "is_hidden": false,
+          "margin_rate": 0,
+          "discount_rate": 0,
+          "is_excepted_from_discount": false
+        },
+        "value": 11500,
+        "product": {
+          "id": 2118,
+          "name": "감태 10장 40g EA 국내산",
+          "price": 14000,
+          "is_show": true,
+          "purchase": 9500,
+          "quantity": 9982,
+          "category_name": "건어물",
+          "is_brandapp_only": false,
+          "temp_company_name": "구창고냉동 13-1",
+          "master_purchase_price": 9500,
+          "recent_purchase_price": 9500
+        },
+        "price_mode": "fixed_price",
+        "product_type": "01",
+        "exclusive_category": false,
+        "product_contracted_name": ""
+      },
+      {
+        "id": 24087,
+        "raw": {
+          "price": 2250,
+          "is_hidden": false,
+          "margin_rate": 0,
+          "discount_rate": 0,
+          "is_excepted_from_discount": false
+        },
+        "value": 2250,
+        "product": {
+          "id": 537,
+          "name": "면사랑 사누끼우동면 1.15kg(230g*5ea) EA",
+          "price": 2730,
+          "is_show": true,
+          "purchase": 2150,
+          "quantity": 72,
+          "category_name": "냉동식자재",
+          "is_brandapp_only": false,
+          "temp_company_name": "신창고냉동 컨테이너",
+          "master_purchase_price": 2150,
+          "recent_purchase_price": 2150
+        },
+        "price_mode": "fixed_price",
+        "product_type": "01",
+        "exclusive_category": false,
+        "product_contracted_name": ""
+      },
+      {
+        "id": 24088,
+        "raw": {
+          "price": 12750,
+          "is_hidden": false,
+          "margin_rate": 0,
+          "discount_rate": 0,
+          "is_excepted_from_discount": false
+        },
+        "value": 12750,
+        "product": {
+          "id": 10599,
+          "name": "면사랑 등심돈까스(150g*10개입) 1.5kg EA",
+          "price": 15000,
+          "is_show": true,
+          "purchase": 12000,
+          "quantity": 3,
+          "category_name": "냉동식자재",
+          "is_brandapp_only": true,
+          "temp_company_name": "신창고냉동 컨테이너",
+          "master_purchase_price": 12000,
+          "recent_purchase_price": 12000
+        },
+        "price_mode": "fixed_price",
+        "product_type": "01",
+        "exclusive_category": false,
+        "product_contracted_name": ""
+      },
+      {
+        "id": 24089,
+        "raw": {
+          "price": 8000,
+          "is_hidden": false,
+          "margin_rate": 0,
+          "discount_rate": 0,
+          "is_excepted_from_discount": false
+        },
+        "value": 8000,
+        "product": {
+          "id": 277,
+          "name": "면사랑 가쓰오우동장국 1.8L EA",
+          "price": 8340,
+          "is_show": true,
+          "purchase": 7000,
+          "quantity": 15,
+          "category_name": "상온 · 냉장 식자재",
+          "is_brandapp_only": false,
+          "temp_company_name": "신창고상온 J-3",
+          "master_purchase_price": 7000,
+          "recent_purchase_price": 7000
+        },
+        "price_mode": "fixed_price",
+        "product_type": "01",
+        "exclusive_category": false,
+        "product_contracted_name": ""
+      },
+      {
+        "id": 24090,
+        "raw": {
+          "price": 7920,
+          "is_hidden": false,
+          "margin_rate": 0,
+          "discount_rate": 0,
+          "is_excepted_from_discount": false
+        },
+        "value": 7920,
+        "product": {
+          "id": 279,
+          "name": "면사랑 멸치육수 1.8L EA",
+          "price": 9350,
+          "is_show": true,
+          "purchase": 7667,
+          "quantity": 6,
+          "category_name": "상온 · 냉장 식자재",
+          "is_brandapp_only": false,
+          "temp_company_name": "신창고상온 H-2",
+          "master_purchase_price": 7667,
+          "recent_purchase_price": 7667
+        },
+        "price_mode": "fixed_price",
+        "product_type": "01",
+        "exclusive_category": false,
+        "product_contracted_name": ""
+      },
+      {
+        "id": 24091,
+        "raw": {
+          "price": 2570,
+          "is_hidden": false,
+          "margin_rate": 0,
+          "discount_rate": 0,
+          "is_excepted_from_discount": false
+        },
+        "value": 2570,
+        "product": {
+          "id": 10170,
+          "name": "면사랑 프리미엄중화면 1.15kg(230g*5EA) EA",
+          "price": 2700,
+          "is_show": true,
+          "purchase": 2310,
+          "quantity": 55,
+          "category_name": "냉동식자재",
+          "is_brandapp_only": false,
+          "temp_company_name": "신창고냉동 8-1",
+          "master_purchase_price": 2310,
+          "recent_purchase_price": 2310
+        },
+        "price_mode": "fixed_price",
+        "product_type": "01",
+        "exclusive_category": false,
+        "product_contracted_name": ""
+      },
+      {
+        "id": 24092,
+        "raw": {
+          "price": 18000,
+          "is_hidden": false,
+          "margin_rate": 0,
+          "discount_rate": 0,
+          "is_excepted_from_discount": false
+        },
+        "value": 18000,
+        "product": {
+          "id": 10210,
+          "name": "면사랑 프리미엄중화면 1.15kg(230g*5EA) BOX",
+          "price": 21600,
+          "is_show": true,
+          "purchase": null,
+          "quantity": 6,
+          "category_name": "냉동식자재",
+          "is_brandapp_only": false,
+          "temp_company_name": "신창고냉동 8-1",
+          "master_purchase_price": 0,
+          "recent_purchase_price": 0
+        },
+        "price_mode": "fixed_price",
+        "product_type": "01",
+        "exclusive_category": false,
+        "product_contracted_name": ""
+      },
+      {
+        "id": 24238,
+        "raw": {
+          "price": 9380,
+          "is_hidden": false,
+          "margin_rate": 20,
+          "discount_rate": 0,
+          "is_excepted_from_discount": false
+        },
+        "value": 20,
+        "product": {
+          "id": 1832,
+          "name": "착한 물티슈(미색) / BOX(400개입)",
+          "price": 9380,
+          "is_show": true,
+          "purchase": 7500,
+          "quantity": 0,
+          "category_name": "잡화(주방/소모품)",
+          "is_brandapp_only": false,
+          "temp_company_name": "신창고상온 A-2",
+          "master_purchase_price": 7500,
+          "recent_purchase_price": 7500
+        },
+        "price_mode": "fixed_margin",
+        "product_type": "01",
+        "exclusive_category": false,
+        "product_contracted_name": ""
+      },
+      {
+        "id": 24239,
+        "raw": {
+          "price": 6250,
+          "is_hidden": false,
+          "margin_rate": 0,
+          "discount_rate": 0,
+          "is_excepted_from_discount": false
+        },
+        "value": 6250,
+        "product": {
+          "id": 527,
+          "name": "면사랑 장잔치국수(소면) 3kg EA",
+          "price": 8630,
+          "is_show": true,
+          "purchase": 7500,
+          "quantity": 16,
+          "category_name": "상온 · 냉장 식자재",
+          "is_brandapp_only": false,
+          "temp_company_name": "신창고상온 T-1",
+          "master_purchase_price": 7500,
+          "recent_purchase_price": 7500
+        },
+        "price_mode": "fixed_price",
+        "product_type": "01",
+        "exclusive_category": false,
+        "product_contracted_name": ""
+      },
+      {
+        "id": 990001,
+        "raw": {
+          "price": 9000,
+          "is_hidden": false,
+          "margin_rate": 0,
+          "discount_rate": 10.0,
+          "is_excepted_from_discount": false
+        },
+        "value": 10.0,
+        "product": {
+          "id": 900001,
+          "name": "[예시] 고정할인 10% 상품",
+          "price": 10000,
+          "is_show": true,
+          "purchase": 8000,
+          "quantity": 20,
+          "category_name": "냉동식자재",
+          "is_brandapp_only": false,
+          "temp_company_name": "예시창고",
+          "master_purchase_price": 8000,
+          "recent_purchase_price": 8000
+        },
+        "_synthetic": true,
+        "price_mode": "fixed_discount",
+        "product_type": "01",
+        "exclusive_category": false,
+        "product_contracted_name": ""
+      },
+      {
+        "id": 990002,
+        "raw": {
+          "price": 5500,
+          "is_hidden": false,
+          "margin_rate": 0,
+          "discount_rate": -10.0,
+          "is_excepted_from_discount": false
+        },
+        "value": -10.0,
+        "product": {
+          "id": 900002,
+          "name": "[예시] 가산 -10% 상품",
+          "price": 5000,
+          "is_show": true,
+          "purchase": 4000,
+          "quantity": 50,
+          "category_name": "상온 · 냉장 식자재",
+          "is_brandapp_only": false,
+          "temp_company_name": "예시창고",
+          "master_purchase_price": 4000,
+          "recent_purchase_price": 4000
+        },
+        "_synthetic": true,
+        "price_mode": "fixed_discount",
+        "product_type": "01",
+        "exclusive_category": false,
+        "product_contracted_name": ""
+      },
+      {
+        "id": 990003,
+        "raw": {
+          "price": 0,
+          "is_hidden": false,
+          "margin_rate": 0,
+          "discount_rate": 0,
+          "is_excepted_from_discount": true
+        },
+        "value": null,
+        "product": {
+          "id": 900003,
+          "name": "[예시] 할인제외 상품",
+          "price": 7000,
+          "is_show": true,
+          "purchase": 6000,
+          "quantity": 12,
+          "category_name": "상온 · 냉장 식자재",
+          "is_brandapp_only": false,
+          "temp_company_name": "예시창고",
+          "master_purchase_price": 6000,
+          "recent_purchase_price": 6000
+        },
+        "_synthetic": true,
+        "price_mode": "no_discount",
+        "product_type": "01",
+        "exclusive_category": false,
+        "product_contracted_name": ""
+      },
+      {
+        "id": 990004,
+        "raw": {
+          "price": 0,
+          "is_hidden": true,
+          "margin_rate": 0,
+          "discount_rate": 0,
+          "is_excepted_from_discount": false
+        },
+        "value": null,
+        "product": {
+          "id": 900004,
+          "name": "[예시] 숨김 상품",
+          "price": 3000,
+          "is_show": true,
+          "purchase": 2500,
+          "quantity": 5,
+          "category_name": "건어물",
+          "is_brandapp_only": false,
+          "temp_company_name": "예시창고",
+          "master_purchase_price": 2500,
+          "recent_purchase_price": 2500
+        },
+        "_synthetic": true,
+        "price_mode": "hidden",
+        "product_type": "01",
+        "exclusive_category": false,
+        "product_contracted_name": ""
+      },
+      {
+        "id": 990005,
+        "raw": {
+          "price": 0,
+          "is_hidden": false,
+          "margin_rate": 25.0,
+          "discount_rate": 0,
+          "is_excepted_from_discount": false
+        },
+        "_note": "편집 중 오류 상태 예시 - DB에는 저장될 수 없는 조합",
+        "value": 25.0,
+        "product": {
+          "id": 900005,
+          "name": "[예시] 매입가 없음 + 마진율",
+          "price": 6000,
+          "is_show": true,
+          "purchase": null,
+          "quantity": 0,
+          "category_name": "잡화(주방/소모품)",
+          "is_brandapp_only": false,
+          "temp_company_name": "예시창고",
+          "master_purchase_price": 0,
+          "recent_purchase_price": 0
+        },
+        "_synthetic": true,
+        "price_mode": "fixed_margin",
+        "product_type": "01",
+        "exclusive_category": false,
+        "product_contracted_name": ""
+      },
+      {
+        "id": 990006,
+        "raw": {
+          "price": 1000,
+          "is_hidden": false,
+          "margin_rate": 0,
+          "discount_rate": 0,
+          "is_excepted_from_discount": false
+        },
+        "_note": "편집 중 오류 상태 예시 - 하한 미만",
+        "value": 1000,
+        "product": {
+          "id": 900006,
+          "name": "[예시] 하한 미만 특별가",
+          "price": 12000,
+          "is_show": true,
+          "purchase": 9000,
+          "quantity": 4,
+          "category_name": "냉동식자재",
+          "is_brandapp_only": false,
+          "temp_company_name": "예시창고",
+          "master_purchase_price": 9000,
+          "recent_purchase_price": 9000
+        },
+        "_synthetic": true,
+        "price_mode": "fixed_price",
+        "product_type": "01",
+        "exclusive_category": false,
+        "product_contracted_name": ""
+      }
+    ],
+    "notes": "",
+    "status": "valid",
+    "defaults": {
+      "nb": 3.5,
+      "pb": 2.5,
+      "integrated": 3.0
+    },
+    "end_date": "2029-12-04",
+    "partners": [
+      "[예시] 판매파트너A"
+    ],
+    "franchise": {
+      "id": 316,
+      "name": "에스에이치",
+      "defaults": {
+        "nb": 3.5,
+        "pb": 2.5,
+        "_synthetic": "실제 값은 0/0/0",
+        "integrated": 3.0
+      },
+      "estimates": [
+        {
+          "id": 321,
+          "status": "valid",
+          "end_date": "2029-12-04",
+          "partners": [
+            "[예시] 판매파트너A"
+          ],
+          "start_date": "2026-12-04",
+          "is_canceled": false,
+          "estimated_at": "2026-12-04",
+          "status_label": "적용 중",
+          "contract_type": "장한유통",
+          "is_contracted": true,
+          "product_count": 24,
+          "minimum_order_amount": 0
+        }
+      ],
+      "match_key": "",
+      "match_label": "",
+      "contact_email": "",
+      "contact_phone": "",
+      "estimate_count": 1,
+      "headquarters_address": ""
+    },
+    "start_date": "2026-12-04",
+    "is_canceled": false,
+    "status_label": "적용 중",
+    "contract_type": "장한유통",
+    "is_contracted": true,
+    "category_discounts": [
+      {
+        "id": 9901,
+        "note": "할인",
+        "rate": 5.0,
+        "partner": "[예시] 판매파트너A",
+        "category": "냉동식자재",
+        "_synthetic": true,
+        "temp_company": ""
+      },
+      {
+        "id": 9902,
+        "note": "가산 (음수는 기본가보다 비싸게)",
+        "rate": -5.0,
+        "partner": "[예시] 판매파트너A",
+        "category": "소스류",
+        "_synthetic": true,
+        "temp_company": ""
+      }
+    ],
+    "minimum_order_amount": 0,
+    "use_exclusive_category": false
+  }
+}

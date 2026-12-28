@@ -1,0 +1,40 @@
+{
+  "result": true,
+  "keyword": "에스에이치",
+  "items": [
+    {
+      "id": 316,
+      "name": "에스에이치",
+      "contact_phone": "",
+      "contact_email": "",
+      "headquarters_address": "",
+      "defaults": {
+        "integrated": 3.0,
+        "pb": 2.5,
+        "nb": 3.5,
+        "_synthetic": "실제 값은 0/0/0"
+      },
+      "estimates": [
+        {
+          "id": 321,
+          "contract_type": "장한유통",
+          "start_date": "2026-12-04",
+          "end_date": "2029-12-04",
+          "estimated_at": "2026-12-04",
+          "is_contracted": true,
+          "is_canceled": false,
+          "status": "valid",
+          "status_label": "적용 중",
+          "product_count": 24,
+          "minimum_order_amount": 0,
+          "partners": [
+            "[예시] 판매파트너A"
+          ]
+        }
+      ],
+      "estimate_count": 1,
+      "match_key": "",
+      "match_label": ""
+    }
+  ]
+}

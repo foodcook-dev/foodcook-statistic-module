@@ -1,0 +1,9 @@
+/* 견적서 프로토타입 전용 CSS — quote.html 에서만 불러온다(기존 common.css 와 섞이지 않는다) */
+@import 'tailwindcss' source(none);
+@source "./";
+@import '@foodcook/ui/styles.css';
+
+/* 바깥 여백은 QuoteLayout(p-16) 이 준다 — cook-ui Page 의 자체 여백은 끈다 */
+[data-qb-shell] [data-page] {
+  padding: 0;
+}

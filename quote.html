@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>견적서 (프로토타입)</title>
+    <script>
+      // 첫 화면 전에 저장된 테마를 넣는다(깜빡임 방지)
+      try {
+        var t = localStorage.getItem('qb.theme');
+        if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/quote-builder/main.tsx"></script>
+  </body>
+</html>

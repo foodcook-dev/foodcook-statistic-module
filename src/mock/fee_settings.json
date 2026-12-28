@@ -1,0 +1,31 @@
+{
+  "_synthetic": true,
+  "defaults": {
+    "logistics": {
+      "mode": "rate",
+      "value": 3.0
+    },
+    "incentive": {
+      "mode": "none",
+      "value": null
+    }
+  },
+  "overrides": [
+    {
+      "line_id": 24087,
+      "kind": "logistics",
+      "mode": "amount",
+      "value": 100
+    },
+    {
+      "line_id": 24078,
+      "kind": "incentive",
+      "mode": "rate",
+      "value": 2.0
+    }
+  ],
+  "assumptions": {
+    "basis": "estimate",
+    "rounding": "ten"
+  }
+}

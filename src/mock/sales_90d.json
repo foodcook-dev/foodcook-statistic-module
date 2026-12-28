@@ -1,0 +1,65 @@
+{
+  "result": true,
+  "franchise_id": 316,
+  "days": 90,
+  "since": "2026-09-22",
+  "until": "2026-12-21",
+  "custom": false,
+  "label": "최근 90일",
+  "stores": 2,
+  "orders": 13,
+  "_note_orders": "실제 10건 + 예시 부가상품 주문 3건",
+  "products": {
+    "527": {
+      "qty": 4,
+      "monthly_qty": 1.3,
+      "orders": 1,
+      "last_order_at": "2026-12-03",
+      "avg_price": 6950
+    },
+    "537": {
+      "qty": 128,
+      "monthly_qty": 42.7,
+      "orders": 3,
+      "last_order_at": "2026-12-16",
+      "avg_price": 2506
+    },
+    "2569": {
+      "qty": 83,
+      "monthly_qty": 27.7,
+      "orders": 7,
+      "last_order_at": "2026-12-19",
+      "avg_price": 17707
+    },
+    "10195": {
+      "qty": 120,
+      "monthly_qty": 40.0,
+      "orders": 4,
+      "last_order_at": "2026-12-16",
+      "avg_price": 3525
+    },
+    "10599": {
+      "qty": 25,
+      "monthly_qty": 8.3,
+      "orders": 2,
+      "last_order_at": "2026-12-16",
+      "avg_price": 12750
+    },
+    "900101": {
+      "_synthetic": true,
+      "qty": 30,
+      "monthly_qty": 10.0,
+      "orders": 2,
+      "last_order_at": "2026-12-15",
+      "avg_price": 19000
+    },
+    "900102": {
+      "_synthetic": true,
+      "qty": 15,
+      "monthly_qty": 5.0,
+      "orders": 1,
+      "last_order_at": "2026-12-11",
+      "avg_price": 4380
+    }
+  }
+}
