@@ -69,6 +69,35 @@ yarn dev            # 개발 서버 실행 (--mode development)
 
 라우트 정의: [src/pages/Root.tsx](src/pages/Root.tsx)
 
+### 견적서 프로토타입 (`quote.html`, 별도 진입점)
+
+기존 화면과 섞이지 않도록 Vite 멀티 페이지의 별도 진입점으로 둡니다. 목데이터(`src/mock/`)와 `localStorage`로만 동작합니다.
+UI는 cook-ui(`@foodcook/ui`) 디자인 시스템을 씁니다. 기획서는 [docs/quote-builder-plan.md](docs/quote-builder-plan.md)에 있습니다.
+
+| 경로(개발: `http://localhost:5173/quote.html#<경로>`) | 화면                                  |
+| ----------------------------------------------------- | ------------------------------------- |
+| `/?estimate=321`                                      | 견적서 작성(직원) — 3단계             |
+| `/approvals`                                          | 결재함(관리자)                        |
+| `/approvals/:requestId`                               | 결재 상세 — 승인 / 반려(줄별 수정 요청) |
+
+- 계산 확인: `npx tsx --tsconfig tsconfig.app.json scripts/check-quote-calc.ts` (`src/mock/expected_totals.json`과 비교)
+
+### 정산 백과사전 (`guide.html`, 별도 진입점)
+
+정산을 잘 모르는 직원이 파트너사 정산 · 프랜차이즈 장려금 · 장한유통 PB 정산을 쉽게 찾아보는 읽기 전용 페이지입니다.
+API 없이 정적 데이터(`src/settlement-guide/config/`)로 동작하고, UI는 cook-ui(`@foodcook/ui`)를 씁니다. 요율이 바뀌면 config 파일과 `BASE_MONTH`(기준 월)를 같이 고칩니다.
+
+| 경로(개발: `http://localhost:5173/guide.html#<경로>`) | 화면                                               |
+| ----------------------------------------------------- | -------------------------------------------------- |
+| `/` (`?term=`)                                        | 처음 보는 분께 — 돈의 흐름 · 용어 사전             |
+| `/partners` (`?p=surang\|singsing\|jangan`)           | 파트너사 정산 — 수랑푸드 · 싱싱 · 장한유통         |
+| `/incentive` (`?id=`)                                 | 프랜차이즈 장려금 — 브랜드 표 · 상세 드로어        |
+| `/jangsung` (`?brand=`)                               | 장한유통 PB 정산 — 단계별 풀이 · 미니 계산기       |
+| `/notes`                                              | 헷갈리기 쉬운 점                                   |
+
+- 위 막대 검색칸에 브랜드 이름을 넣으면 그 브랜드가 걸린 정산(물류수수료 · 장려금 · PB 정산)을 모두 보여 줍니다.
+- 계산 확인: `npx tsx --tsconfig tsconfig.app.json scripts/check-guide-calc.ts` (노션 예시 금액과 비교)
+
 ## iframe 연동
 
 부모 창(관리자 페이지)에서 이 모듈을 iframe으로 띄울 때 다음 규칙을 따릅니다.
