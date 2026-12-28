@@ -1,0 +1,9 @@
+/* 정산 백과사전 전용 CSS — guide.html 에서만 불러온다(기존 common.css · 견적서와 섞이지 않는다) */
+@import 'tailwindcss' source(none);
+@source "./";
+@import '@foodcook/ui/styles.css';
+
+/* 바깥 여백은 GuideLayout 이 준다 — cook-ui Page 의 자체 여백은 끈다 */
+[data-sg-shell] [data-page] {
+  padding: 0;
+}
