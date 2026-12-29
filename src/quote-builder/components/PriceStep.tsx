@@ -1,6 +1,6 @@
 // ② 가격 · 물류수수료 · 장려금 — 표(폰은 카드) 안에서 바로 고치고, 체크한 상품만 표 위 한 줄에서 바꾼다
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pencil } from 'lucide-react';
+import { Info, Pencil } from 'lucide-react';
 import {
   Card,
   CardHeader,
@@ -27,7 +27,11 @@ import {
   PRODUCT_TYPE,
   priceModeHint,
   COST_TERM,
+  JANGSUNG_SPLIT,
+  LINE_TAG_STYLE,
 } from '../config/labels';
+import { jangsungPbSplit, lineRuleTags, type BrandRuleSummary } from '../libs/brand-rules.stub';
+import { optionExample, pricePreview } from '../libs/price-preview';
 import { isBackMargin, priceDefaultOf } from '../libs/calc';
 import BackMarginBadge from './BackMarginBadge';
 import CostOverrideDialog from './CostOverrideDialog';
@@ -61,6 +65,8 @@ interface Props {
   onPriceModes: (ids: number[], mode: PriceMode, value: number | null) => void;
   /** 결재함에서 넘어온 상품 — 표의 그 행으로 이동해 깜빡인다(n 은 같은 상품 다시 누를 때용) */
   focusLine?: { id: number; n: number } | null;
+  /** 이 브랜드 정산 규칙 — 줄 칩 · 정성 PB 나누기 열. 없으면(null) 둘 다 그리지 않는다 */
+  rules?: BrandRuleSummary | null;
 }
 
 /** 머리글 — 툴팁 설명 + (선택) 이름 옆 작은 뜻풀이 */
@@ -117,7 +123,9 @@ export default function PriceStep({
   onFees,
   onPriceModes,
   focusLine,
+  rules = null,
 }: Props) {
+  const pbMargin = rules?.jangsung?.pbMargin ?? null;
   const mobile = useIsMobile();
   const gridHeight = useGridHeight(mobile);
   const pd = priceDefaultOf(draft);
@@ -203,6 +211,51 @@ export default function PriceStep({
       return desc ? -c : c;
     });
   }
+
+  /** 정성 PB 나누기 — 견적가 = 매입 + 장한 몫 + 본사 정산. 견적가는 calc 결과라 마진율을 바꾸면 같이 바뀐다 */
+  const splitColumn = (rate: number): GridColumn<QuoteLine> => ({
+    key: 'split',
+    header: head(JANGSUNG_SPLIT.column, JANGSUNG_SPLIT.columnHelp),
+    group: 'price',
+    width: 168,
+    align: 'right',
+    render: (l) => {
+      const isPb = lineRuleTags(rules, l.productId, l.productType).some(
+        (t) => t.kind === 'jangsung-pb',
+      );
+      const price = calc.lines[l.id]?.price ?? null;
+      // 정산가 지정 상품은 본사에 보여 주는 매입가로 나눈다(types.ts CostOverrideDraft 주석과 같은 규칙)
+      const settle = l.costOverride?.settle ?? null;
+      const cost = settle ?? l.purchase;
+      if (!isPb || l.mode === 'hidden' || price == null || !cost)
+        return <span className="text-fg-muted">{JANGSUNG_SPLIT.none}</span>;
+      const sp = jangsungPbSplit(price, cost, rate);
+      const margin = Math.round(((price - cost) / price) * 1000) / 10;
+      const tip = [
+        JANGSUNG_SPLIT.formula(price, sp.cost, sp.jangsung, rate, sp.hq),
+        JANGSUNG_SPLIT.relation(margin, rate),
+        settle != null ? JANGSUNG_SPLIT.settleCost : null,
+        sp.hq < 0 ? JANGSUNG_SPLIT.loss : null,
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      return (
+        <Tooltip content={tip}>
+          <span tabIndex={0} className="inline-flex flex-col items-end leading-tight">
+            <span
+              className={`t-body-13 whitespace-nowrap ${sp.hq < 0 ? 'text-fg-danger font-semibold' : 'text-fg-strong'}`}
+            >
+              {JANGSUNG_SPLIT.short(sp.jangsung, sp.hq)}
+            </span>
+            <span className="t-caption-12 text-fg-muted inline-flex items-center gap-1 whitespace-nowrap">
+              {JANGSUNG_SPLIT.relationShort(margin, rate)}
+              <Info size={12} aria-hidden />
+            </span>
+          </span>
+        </Tooltip>
+      );
+    },
+  });
 
   const groups: GridGroup[] = [
     { key: 'product', header: '상품', sticky: 'left' },
@@ -291,6 +344,18 @@ export default function PriceStep({
                 </Chip>
               );
             })()}
+            {lineRuleTags(rules, l.productId, l.productType).map((t) => {
+              const st = LINE_TAG_STYLE[t.kind];
+              return (
+                <Tooltip key={t.kind} content={t.help}>
+                  <span tabIndex={0} className="inline-flex shrink-0">
+                    <Chip tone={st.tone} variant={st.variant} className={st.className}>
+                      {t.label}
+                    </Chip>
+                  </span>
+                </Tooltip>
+              );
+            })}
             <span className="truncate">{l.category}</span>
           </span>
         </div>
@@ -366,9 +431,9 @@ export default function PriceStep({
           const help: Record<PriceMode, string> = {
             inherit: `위 견적서 기본값(${describePriceDefault(pd)})을 따릅니다`,
             fixed_price: PRICE_MODE.fixed_price.help,
-            fixed_discount: `기본가 ${won(l.listPrice)}에서 %만큼 깎습니다`,
+            fixed_discount: optionExample(l, 'fixed_discount') ?? PRICE_MODE.fixed_discount.help,
             fixed_margin: l.purchase
-              ? `매입가 ${won(l.purchase)}에 마진 %를 붙입니다`
+              ? (optionExample(l, 'fixed_margin') ?? PRICE_MODE.fixed_margin.help)
               : '매입가가 없어 쓸 수 없습니다',
             no_discount: `기본가 ${won(l.listPrice)} 그대로 팝니다`,
             hidden: PRICE_MODE.hidden.help,
@@ -414,7 +479,15 @@ export default function PriceStep({
       render: (l) => {
         const r = calc.lines[l.id];
         if (l.mode === 'hidden') return <span className="t-caption-12 text-fg-muted">빠짐</span>;
-        return <DerivedAmount value={r?.price ?? null} excluded={r?.hasError} emphasis />;
+        // 마진율 · 할인율 줄은 계산식을 툴팁으로 — "매입 17,200원 ÷ (1 − 8%) = 18,700원 · …"
+        return (
+          <DerivedAmount
+            value={r?.price ?? null}
+            excluded={r?.hasError}
+            emphasis
+            formula={pricePreview(l, pd) ?? undefined}
+          />
+        );
       },
     },
     {
@@ -435,6 +508,7 @@ export default function PriceStep({
         );
       },
     },
+    ...(pbMargin != null ? [splitColumn(pbMargin)] : []),
     ...(['logistics', 'incentive'] as FeeKind[]).map(
       (kind): GridColumn<QuoteLine> => ({
         key: kind,
