@@ -28,7 +28,7 @@ export default function PageB() {
 
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [open, setOpen] = useState<ViewRow>();
-  const { meta, missing, loading, error, result, brandOptions, brandGroups } =
+  const { meta, missing, loading, error, result, brandOptions, brandGroups, trunkStoreBrand } =
     useMarginData(filters);
 
   if (missing)
@@ -125,7 +125,14 @@ export default function PageB() {
 
       {tab === 'check' && (
         <>
-          {meta && <TrunkSummary meta={meta} t30={result.t30} />}
+          {meta && (
+            <TrunkSummary
+              meta={meta}
+              t30={result.t30}
+              brand={filters.brand}
+              storeBrand={trunkStoreBrand}
+            />
+          )}
           <CheckLists check={result.check} maxHeight={420} />
           <NoticeCard meta={meta} />
         </>

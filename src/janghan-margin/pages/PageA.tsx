@@ -17,7 +17,7 @@ export default function PageA() {
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const productsRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState<ViewRow>();
-  const { meta, missing, loading, error, result, brandOptions, brandGroups } =
+  const { meta, missing, loading, error, result, brandOptions, brandGroups, trunkStoreBrand } =
     useMarginData(filters);
 
   if (missing)
@@ -92,7 +92,14 @@ export default function PageA() {
 
       <div className="flex flex-col gap-2">
         <h2 className="t-heading-18 text-fg-strong">확인 필요</h2>
-        {meta && <TrunkSummary meta={meta} t30={result.t30} />}
+        {meta && (
+          <TrunkSummary
+            meta={meta}
+            t30={result.t30}
+            brand={filters.brand}
+            storeBrand={trunkStoreBrand}
+          />
+        )}
         <CheckLists check={result.check} maxHeight={300} />
       </div>
 

@@ -1,4 +1,5 @@
 // 간선비 요약 — 한 달 트럭비 % + 간선업체 % (3단계 그림) · 날짜별 · 매장별
+// 브랜드를 고르면 그 브랜드 매장의 간선만 보인다(트럭비 % 는 한 달 전체 간선 매출로 정해 브랜드와 상관없이 같다)
 // 매장 이름은 orders.json(git 에 올리지 않는 실데이터)이 있을 때만 보이고, 없으면 "매장 #id"
 import { useMemo, useState } from 'react';
 import {
@@ -57,7 +58,20 @@ function Step({ no, title, body }: { no: number; title: string; body: string }) 
   );
 }
 
-export default function TrunkSummary({ meta, t30 }: { meta: MarginMeta; t30: Totals }) {
+export default function TrunkSummary({
+  meta,
+  t30,
+  brand = 'all',
+  storeBrand = {},
+}: {
+  meta: MarginMeta;
+  t30: Totals;
+  /** 위 필터에서 고른 브랜드 — 'all' 이면 전체 */
+  brand?: string;
+  /** 간선 매장 id → 브랜드 */
+  storeBrand?: Record<number, string>;
+}) {
+  const picked = brand !== 'all';
   const [view, setView] = useState<'day' | 'store'>('day');
   const orders = useOrders();
 
@@ -69,7 +83,7 @@ export default function TrunkSummary({ meta, t30 }: { meta: MarginMeta; t30: Tot
     return m;
   }, [orders]);
 
-  const { days, stores, total, truck } = useMemo(() => {
+  const { days, stores, total, truck, month } = useMemo(() => {
     // 트럭비는 한 달 단위 — 트럭비 % = 495,000 × 간선 횟수 ÷ 한 달 간선 매출. 날짜 · 매장은 매출 × 트럭비 %
     const monthSales = meta.trunk.days.reduce(
       (a, d) => a + Object.values(d.sales).reduce((x, v) => x + v, 0),
@@ -83,7 +97,10 @@ export default function TrunkSummary({ meta, t30 }: { meta: MarginMeta; t30: Tot
     const days: DayRow[] = [];
     const st = new Map<number, StoreRow>();
     for (const d of meta.trunk.days) {
-      const entries = Object.entries(d.sales).map(([id, v]) => [Number(id), v] as const);
+      const entries = Object.entries(d.sales)
+        .map(([id, v]) => [Number(id), v] as const)
+        .filter(([id]) => !picked || storeBrand[id] === brand);
+      if (!entries.length) continue;
       const daySales = entries.reduce((a, [, v]) => a + v, 0);
       let regional = 0;
       for (const [id, v] of entries) {
@@ -106,13 +123,21 @@ export default function TrunkSummary({ meta, t30 }: { meta: MarginMeta; t30: Tot
     const stores = [...st.values()]
       .map((s) => ({ ...s, fixed: Math.round((s.sales * truck) / 100) }))
       .sort((a, b) => b.fixed + b.regional - (a.fixed + a.regional));
+    const sales = days.reduce((a, d) => a + d.sales, 0);
     const total = {
-      sales: monthSales,
-      fixed: TRUNK_TRIP_COST * meta.trunk.days.length,
+      sales,
+      fixed: picked
+        ? days.reduce((a, d) => a + d.fixed, 0)
+        : TRUNK_TRIP_COST * meta.trunk.days.length,
       regional: days.reduce((a, d) => a + d.regional, 0),
     };
-    return { days, stores, total, truck };
-  }, [meta]);
+    const month = {
+      sales: monthSales,
+      fixed: TRUNK_TRIP_COST * meta.trunk.days.length,
+      trips: meta.trunk.days.length,
+    };
+    return { days, stores, total, truck, month };
+  }, [meta, picked, brand, storeBrand]);
 
   const sum = total.fixed + total.regional;
   const money = (key: 'fixed' | 'regional', label: string, help: string) => ({
@@ -198,24 +223,30 @@ export default function TrunkSummary({ meta, t30 }: { meta: MarginMeta; t30: Tot
     <Card padded={false}>
       <div className="flex flex-col gap-3 px-5 pt-4 pb-3">
         <CardHeader
-          title={<TermLabel label="간선비 (12월)" help={TERM.trunk.help} />}
+          title={
+            <TermLabel label={`${picked ? `${brand} ` : ''}간선비 (12월)`} help={TERM.trunk.help} />
+          }
           count={
             <Chip className="chip-teal">
               {days.length}일 · {stores.length}곳
             </Chip>
           }
-          subtitle={`간선으로 보낸 물건값 ${won(total.sales)}원에 간선비 ${won(sum)}원이 들었습니다(물건값의 ${rate(sum, total.sales)}). 장한 · 장한 야채 상품만 셉니다.`}
+          subtitle={
+            picked && !days.length
+              ? `${brand} 매장은 12월에 간선으로 받은 주문이 없습니다.`
+              : `${picked ? `${brand} 매장으로 ` : ''}간선으로 보낸 물건값 ${won(total.sales)}원에 간선비 ${won(sum)}원이 들었습니다(물건값의 ${rate(sum, total.sales)}). 장한 · 장한 야채 상품만 셉니다.`
+          }
         />
         <div className="flex flex-wrap gap-2">
           <Step
             no={1}
-            title={`이번 달 트럭비 ${won(total.fixed)}원`}
-            body={`장한 창고 → 대구센터 트럭이 ${days.length}번 갔고, 1번에 ${won(TRUNK_TRIP_COST)}원입니다.`}
+            title={`이번 달 트럭비 ${won(month.fixed)}원`}
+            body={`장한 창고 → 대구센터 트럭이 ${month.trips}번 갔고, 1번에 ${won(TRUNK_TRIP_COST)}원입니다.`}
           />
           <Step
             no={2}
             title={`물건값의 ${w1(truck)}`}
-            body={`트럭비 ${won(total.fixed)}원을 간선으로 보낸 물건값 ${won(total.sales)}원으로 나눴습니다. 어느 매장이든 같은 비율입니다.`}
+            body={`트럭비 ${won(month.fixed)}원을 전체 간선 물건값 ${won(month.sales)}원으로 나눴습니다. 어느 브랜드 · 매장이든 같은 비율입니다.`}
           />
           <Step
             no={3}
@@ -229,9 +260,10 @@ export default function TrunkSummary({ meta, t30 }: { meta: MarginMeta; t30: Tot
           {won(Math.round((truck + GG) * 10) * 1000)}원
         </p>
         <p className="t-caption-12 text-fg-muted">
-          트럭비 {won(total.fixed)}원 + 간선업체 운송비 {won(total.regional)}원. 이 중 위 합계에
-          들어간 간선비는 {won(t30.deductions.trunk)}원입니다(매입가가 없는 상품 등 합계에서 뺀 상품
-          몫은 빠집니다). 제주 매장 간선은 이번 기간에 없습니다.
+          {picked ? `${brand} 몫 ` : ''}트럭비 {won(total.fixed)}원 + 간선업체 운송비{' '}
+          {won(total.regional)}원. 이 중 위 합계에 들어간 간선비는 {won(t30.deductions.trunk)}
+          원입니다(매입가가 없는 상품 등 합계에서 뺀 상품 몫은 빠집니다). 제주 매장 간선은 이번
+          기간에 없습니다.
         </p>
         <Segmented
           size="sm"

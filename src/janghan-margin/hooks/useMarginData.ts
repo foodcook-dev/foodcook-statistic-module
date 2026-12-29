@@ -157,6 +157,15 @@ export function useMarginData(filters: Filters) {
     };
   }, [all, filters]);
 
+  /** 간선 매장 id → 브랜드 — 그 매장이 간선으로 받은 상품 행의 브랜드(견적서 브랜드). 간선비를 브랜드로 거를 때 쓴다 */
+  const trunkStoreBrand = useMemo(() => {
+    const m: Record<number, string> = {};
+    for (const r of data?.rows ?? [])
+      for (const t of [r.tr30, r.tr7])
+        if (t) for (const id of Object.keys(t.sales)) m[Number(id)] ??= r.brand;
+    return m;
+  }, [data]);
+
   /** 브랜드마다 해당하는 정산 종류(물류수수료 · 매출장려금 · 정성유통) — 상품 하나라도 해당하면 그 브랜드도 해당 */
   const brandGroups = useMemo(() => {
     const m: Record<string, Group[]> = {};
@@ -182,6 +191,7 @@ export function useMarginData(filters: Filters) {
     result,
     brandOptions,
     brandGroups,
+    trunkStoreBrand,
   };
 }
 
