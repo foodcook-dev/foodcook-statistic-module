@@ -1,7 +1,12 @@
 // 화면에 보이는 말을 한 곳에 모은다 — 용어를 바꾸고 싶으면 이 파일만 고친다
-import type { ApprovalStatus, FeeKind, FeeMode, PriceMode } from '../types';
-// 견적서 목록 타입 — 직원1 데이터와 합칠 때 '../types' 로 옮긴다
-import type { EstimateStatus, ProductType } from '../api/estimate-list.stub';
+import type {
+  ApprovalStatus,
+  EstimateStatus,
+  FeeKind,
+  FeeMode,
+  PriceMode,
+  ProductType,
+} from '../types';
 
 export const L = {
   listPrice: '기본가',
@@ -185,7 +190,7 @@ export const PRODUCT_TYPE: Record<
   ProductType,
   { className?: string; tone?: 'neutral' | 'info'; help: string }
 > = {
-  기본: { tone: 'neutral', help: '기본 상품입니다' },
+  기본: { tone: 'neutral', help: 'NB(범용과 같게 봅니다) — 어느 매장이나 사는 일반 상품입니다' },
   범용: {
     tone: 'info',
     help: 'NB(범용) — 어느 매장이나 사는 일반 상품입니다',

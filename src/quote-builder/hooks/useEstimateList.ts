@@ -3,15 +3,11 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { create } from 'zustand';
-// 직원1 데이터와 합칠 때 '../api/mock-api' · '../types' 로 바꾼다(견적서 목록 import 는 여기와 config/labels.ts 두 곳)
-import {
-  listEstimates,
-  type EstimateStatus,
-  type EstimateSummary,
-} from '../api/estimate-list.stub';
+import { listEstimates } from '../api/mock-api';
+import type { EstimateStatus, EstimateSummary } from '../types';
 import { ESTIMATE_STATUS } from '../config/labels';
 
-export type { EstimateStatus, EstimateSummary, ProductType } from '../api/estimate-list.stub';
+export type { EstimateStatus, EstimateSummary, ProductType } from '../types';
 
 export type StatusFilter = EstimateStatus | 'all';
 /** 판매파트너 필터 — ALL 전체 · NO_PARTNER 파트너 없음 */

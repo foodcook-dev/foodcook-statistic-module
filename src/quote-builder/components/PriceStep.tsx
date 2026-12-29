@@ -28,7 +28,6 @@ import {
   priceModeHint,
   COST_TERM,
 } from '../config/labels';
-import type { ProductType } from '../hooks/useEstimateList';
 import { isBackMargin, priceDefaultOf } from '../libs/calc';
 import BackMarginBadge from './BackMarginBadge';
 import CostOverrideDialog from './CostOverrideDialog';
@@ -86,8 +85,7 @@ const head = (label: string, help?: string, sub?: string) => {
 };
 
 /** 상품 구분(기본 · 범용 · 전용) — 직원1 데이터에서 QuoteLine.productType 으로 온다. 없으면 뱃지를 그리지 않는다 */
-const productTypeOf = (l: QuoteLine) =>
-  (l as QuoteLine & { productType?: ProductType }).productType;
+const productTypeOf = (l: QuoteLine) => l.productType;
 
 /** 표 높이 — 화면 높이에 맞춰 늘린다(위 고정 머리 · 합계 줄 몫을 뺀다) */
 function useGridHeight(mobile: boolean) {
