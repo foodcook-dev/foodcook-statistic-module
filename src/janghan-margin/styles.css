@@ -1,0 +1,38 @@
+/* 장한 마진 대시보드 전용 CSS — margin.html 에서만 불러온다(기존 common.css · 다른 진입점과 섞이지 않는다) */
+@import 'tailwindcss' source(none);
+@source "./";
+@import '@foodcook/ui/styles.css';
+
+/* 바깥 여백은 MarginLayout 이 준다 — cook-ui Page 의 자체 여백은 끈다 */
+[data-jm-shell] [data-page] {
+  padding: 0;
+}
+
+/* 새 칩 색 — 기존 톤(brand · info · warning · error · pending · neutral · success)과 겹치지 않게 차트 색(보라 · 청록)을 soft 칩 모양으로 쓴다.
+   레이어 밖에 두어 Chip 의 기본 톤 클래스보다 앞선다. 테마가 바뀌면 토큰을 따라 바뀐다. */
+.chip-violet {
+  background-color: color-mix(in oklab, var(--cook-chart-series-5) 13%, var(--cook-bg-surface));
+  color: color-mix(in oklab, var(--cook-chart-series-5) 72%, var(--cook-fg-strong));
+}
+.chip-teal {
+  background-color: color-mix(in oklab, var(--cook-chart-series-2) 13%, var(--cook-bg-surface));
+  color: color-mix(in oklab, var(--cook-chart-series-2) 72%, var(--cook-fg-strong));
+}
+
+/* 요약 워터폴 — 원 단위 세로축 글자가 svg 왼쪽 밖까지 나가도 보이게 */
+/* 맨 위 필터 카드 — 넓은 화면에서 스크롤해도 화면 맨 위에 딱 붙어 있다 */
+@media (min-width: 64rem) {
+  .jm-sticky-top {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+  /* 브랜드를 눌러 품목 표로 내려갈 때 위에 붙은 필터 카드에 가리지 않게 */
+  .jm-scroll-target {
+    scroll-margin-top: 10rem;
+  }
+}
+
+.jm-waterfall svg {
+  overflow: visible;
+}

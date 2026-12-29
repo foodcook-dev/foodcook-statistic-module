@@ -21,6 +21,7 @@ export default defineConfig({
         index: path.resolve(__dirname, 'index.html'),
         quote: path.resolve(__dirname, 'quote.html'),
         guide: path.resolve(__dirname, 'guide.html'),
+        margin: path.resolve(__dirname, 'margin.html'),
       },
     },
   },

@@ -28,3 +28,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# 장한 마진 대시보드 목데이터(rows · meta · orders — 용량이 크고 매장 · 주문 실데이터) — git 에 올리지 않고 파일로 따로 전달
+src/janghan-margin/mock/*.json
