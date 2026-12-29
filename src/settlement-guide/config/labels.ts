@@ -8,8 +8,8 @@ export const BASE_MONTH = '2026년 12월';
 export const NAV = [
   { to: '/', label: '처음 보는 분께', end: true },
   { to: '/partners', label: '파트너사 정산' },
-  { to: '/incentive', label: '프랜차이즈 장려금' },
-  { to: '/jangsung', label: '장한유통 PB 정산' },
+  { to: '/incentive', label: '프랜차이즈 매출장려금' },
+  { to: '/jangsung', label: '정성유통 브랜드 정산' },
   { to: '/notes', label: '헷갈리기 쉬운 점' },
 ] as const;
 
@@ -20,7 +20,7 @@ export const BASIS: Record<PayBasis, { label: string; help: string; tone: Tone }
     tone: 'info',
   },
   rate: { label: '요율지급', help: '기본요율과 다른 %로 지급합니다', tone: 'success' },
-  excluded: { label: '매출제외', help: '장려금을 아예 지급하지 않습니다', tone: 'neutral' },
+  excluded: { label: '매출제외', help: '매출장려금을 아예 지급하지 않습니다', tone: 'neutral' },
 };
 
 /** 지급 기준 칩 색 — 기본요율 + 품목별 기준. 카드 · 표 · 상세에서 같은 색을 쓴다 */
@@ -57,8 +57,8 @@ export const TERMS: Term[] = [
   },
   {
     id: 'incentive',
-    word: '장려금',
-    aka: ['본사 장려금'],
+    word: '매출장려금',
+    aka: ['장려금', '본사 장려금'],
     meaning:
       '식자재쿡이 NB(범용) 상품 매출의 일부를 프랜차이즈 본사에 돌려주는 돈입니다. 매월 25일에 정산합니다.',
     example: '기본요율 3% 브랜드가 한 달 NB 매출 1,000만 원 → 30만 원',
@@ -66,7 +66,7 @@ export const TERMS: Term[] = [
   {
     id: 'base-rate',
     word: '기본요율',
-    meaning: '프랜차이즈마다 정해진 장려금 %입니다. 전체 매출에 곱하되, 일부 품목은 뺍니다.',
+    meaning: '프랜차이즈마다 정해진 매출장려금 %입니다. 전체 매출에 곱하되, 일부 품목은 뺍니다.',
     example: '현풍 닭칼국수 기본요율 3%',
   },
   {
@@ -86,7 +86,7 @@ export const TERMS: Term[] = [
     id: 'excluded',
     word: '매출제외',
     meaning:
-      '장려금을 아예 주지 않는 상품입니다. 할인 없이 식자재쿡 마진으로 파는 상품이고, 보통 프랜차이즈 PB나 식자재쿡 PB입니다.',
+      '매출장려금을 아예 주지 않는 상품입니다. 할인 없이 식자재쿡 마진으로 파는 상품이고, 보통 프랜차이즈 PB나 식자재쿡 PB입니다.',
     example: '밥풀떼기 PB — [밥풀전용상품] 얼큰다대기(상품번호 2410)',
   },
   {

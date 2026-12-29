@@ -1,4 +1,4 @@
-// 장려금 상세 — 기본요율 · 품목 표 · 특이사항
+// 매출장려금 상세 — 기본요율 · 품목 표 · 특이사항
 import { Chip, Drawer, KV, Num, Section } from '@foodcook/ui';
 import { BASIS, PAY_RULE_TONE } from '../config/labels';
 import type { FranchiseIncentive } from '../types';
@@ -19,7 +19,7 @@ export default function IncentiveDrawer({
       open={!!item}
       onOpenChange={(o) => !o && onClose()}
       title={item?.names.join(' · ') ?? ''}
-      subtitle="프랜차이즈 장려금"
+      subtitle="프랜차이즈 매출장려금"
       chips={item?.exception ? <Chip tone="warning">예외 — 따로 관리</Chip> : undefined}
       onPrev={onPrev}
       onNext={onNext}

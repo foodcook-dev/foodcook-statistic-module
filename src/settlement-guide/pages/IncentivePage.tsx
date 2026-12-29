@@ -1,4 +1,4 @@
-// 프랜차이즈 장려금 — 지급 기준 4종 · 브랜드 표 · 행을 누르면 상세 드로어(?id=)
+// 프랜차이즈 매출장려금 — 지급 기준 4종 · 브랜드 표 · 행을 누르면 상세 드로어(?id=)
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import {
@@ -104,7 +104,7 @@ export default function IncentivePage() {
   return (
     <Page>
       <PageHeader
-        title="프랜차이즈 장려금"
+        title="프랜차이즈 매출장려금"
         description={`식자재쿡이 NB(범용) 상품 매출의 일부를 프랜차이즈 본사에 돌려주는 돈입니다. 매월 ${INCENTIVE_PAY_DAY}일에 정산합니다.`}
       />
 

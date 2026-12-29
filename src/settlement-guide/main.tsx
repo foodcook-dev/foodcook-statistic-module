@@ -25,9 +25,9 @@ createRoot(document.getElementById('root')!).render(
             <Route index element={<HomePage />} />
             {/* 파트너사 정산: 수랑 · 싱싱 · 장한 (?p=) */}
             <Route path="partners" element={<PartnersPage />} />
-            {/* 프랜차이즈 장려금 (?id= 상세 드로어) */}
+            {/* 프랜차이즈 매출장려금 (?id= 상세 드로어) */}
             <Route path="incentive" element={<IncentivePage />} />
-            {/* 장한유통(정성유통) PB 정산 (?brand=) */}
+            {/* 정성유통 브랜드 정산 (?brand=) */}
             <Route path="jangsung" element={<JangsungPage />} />
             {/* 헷갈리기 쉬운 점 */}
             <Route path="notes" element={<NotesPage />} />

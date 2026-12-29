@@ -2,7 +2,7 @@
 import { useEffect } from 'react';
 import { useSearchParams } from 'react-router';
 import { Page, PageHeader } from '@foodcook/ui';
-import JanganDetail from '../components/JanganDetail';
+import JanghanDetail from '../components/JanghanDetail';
 import PartnerCard from '../components/PartnerCard';
 import SingsingCutoff from '../components/SingsingCutoff';
 import { PARTNERS } from '../config/partners';
@@ -24,7 +24,7 @@ export default function PartnersPage() {
       {PARTNERS.map((p) => (
         <PartnerCard key={p.id} partner={p} highlight={focus === p.id}>
           {p.id === 'singsing' && <SingsingCutoff />}
-          {p.id === 'jangan' && <JanganDetail />}
+          {p.id === 'janghan' && <JanghanDetail />}
         </PartnerCard>
       ))}
     </Page>

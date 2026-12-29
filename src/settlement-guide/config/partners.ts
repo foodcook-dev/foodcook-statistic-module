@@ -29,7 +29,7 @@ export const PARTNERS: Partner[] = [
     ],
   },
   {
-    id: 'jangan',
+    id: 'janghan',
     name: '장한유통',
     summary:
       '앱 사용료(6.6%)를 떼고 정산합니다. 파트너사 중 유일하게 물류수수료가 있습니다(프랜차이즈 PB 상품이 있기 때문).',
@@ -75,7 +75,7 @@ export const SUGUKKAL_EXAMPLE = {
  * 장한유통 앱 사용료 계산 — 정산 시트의 열 순서 그대로, 쉬운 숫자 예시로 보여 준다
  * 실제 시트는 과세 · 면세 줄을 따로 계산해서 더한다
  */
-export const JANGAN_FEE_EXAMPLE = {
+export const JANGHAN_FEE_EXAMPLE = {
   order: 1_000_000,
   uniform: 50_000,
   cancel: 10_000,
@@ -88,27 +88,48 @@ export const LOGISTICS_RULES = [
     key: 'per_unit',
     title: '개수마다 정해진 금액',
     help: '가맹점에서 1개 팔릴 때마다 아래 금액',
-    // productNos: ERP 상품번호(상품 id) — 상품명이 달라도 번호로 맞춘다
+    // productNos: ERP 상품번호(상품 id) — 상품명이 달라도 번호로 맞춘다. amount · rate 는 마진 대시보드 계산용 숫자
     items: [
-      { brand: '수국칼', name: '매운김치분말 20kg', productNos: ['5040'], value: '133,600원' },
-      { brand: '수국칼', name: '육가루 20kg', productNos: ['5041'], value: '208,400원' },
-      { brand: '수국칼', name: '냉제육 소스 5kg', productNos: ['4932'], value: '103,140원' },
+      {
+        brand: '수국칼',
+        name: '매운김치분말 20kg',
+        productNos: ['5040'],
+        amount: 133600,
+        value: '133,600원',
+      },
+      {
+        brand: '수국칼',
+        name: '육가루 20kg',
+        productNos: ['5041'],
+        amount: 208400,
+        value: '208,400원',
+      },
+      {
+        brand: '수국칼',
+        name: '냉제육 소스 5kg',
+        productNos: ['4932'],
+        amount: 103140,
+        value: '103,140원',
+      },
       {
         brand: '박만석',
         name: '식자재쿡 메뚜기쌀 20kg 상등급',
         productNos: ['176'],
+        amount: 3050,
         value: '3,050원',
       },
       {
         brand: '박만석',
         name: '식자재쿡 메뚜기쌀 20kg 보통등급',
         productNos: ['2805'],
+        amount: 3000,
         value: '3,000원',
       },
       {
         brand: '김치찜이최고야',
         name: '삼겹 1.6cm찜 5kg 스페인산',
         productNos: ['10093'],
+        amount: 3370,
         value: '3,370원',
       },
     ],
@@ -122,9 +143,10 @@ export const LOGISTICS_RULES = [
         brand: '수국칼',
         name: '스페어립(5kg · 15kg)',
         productNos: ['3998', '5975'],
+        rate: 10,
         value: '10%',
       },
-      { brand: '박만석', name: '한우 잡뼈 10kg', productNos: ['5251'], value: '3%' },
+      { brand: '박만석', name: '한우 잡뼈 10kg', productNos: ['5251'], rate: 3, value: '3%' },
     ],
   },
   {
@@ -143,7 +165,7 @@ export const LOGISTICS_RULES = [
 ] as const;
 
 /** 장한유통 앞으로 정리한 특이 상품 */
-export const JANGAN_SPECIALS = [
+export const JANGHAN_SPECIALS = [
   {
     title: '수국칼 유니폼',
     body: [

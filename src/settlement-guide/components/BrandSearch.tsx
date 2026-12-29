@@ -7,8 +7,8 @@ import { useBrandSearch } from '../hooks/useBrandSearch';
 const KIND_TONE = {
   파트너사: 'info',
   물류수수료: 'warning',
-  장려금: 'success',
-  'PB 정산': 'pending',
+  매출장려금: 'success',
+  '정성유통 브랜드 정산': 'pending',
 } as const;
 
 export default function BrandSearch() {

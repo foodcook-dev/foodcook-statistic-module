@@ -8,7 +8,7 @@ import type { Term } from '../types';
 
 /** 브랜드가 걸린 정산 하나 */
 export interface BrandHit {
-  kind: '파트너사' | '물류수수료' | '장려금' | 'PB 정산';
+  kind: '파트너사' | '물류수수료' | '매출장려금' | '정성유통 브랜드 정산';
   /** 한 줄 요약 */
   summary: string;
   to: string;
@@ -49,7 +49,7 @@ function buildIndex(): BrandEntry[] {
   add('한창미트', {
     kind: '파트너사',
     summary: '장한유통의 매입사입니다. 장한유통 정산에 포함됩니다.',
-    to: '/partners?p=jangan',
+    to: '/partners?p=janghan',
   });
 
   for (const f of INCENTIVES) {
@@ -60,7 +60,8 @@ function buildIndex(): BrandEntry[] {
     const summary = f.exception
       ? '예외 — 따로 관리합니다'
       : `기본요율 ${rates}${perUnit ? ` · 건당지급 ${perUnit}개` : ''}`;
-    for (const name of f.names) add(name, { kind: '장려금', summary, to: `/incentive?id=${f.id}` });
+    for (const name of f.names)
+      add(name, { kind: '매출장려금', summary, to: `/incentive?id=${f.id}` });
   }
 
   for (const b of JANGSUNG_BRANDS) {
@@ -69,8 +70,8 @@ function buildIndex(): BrandEntry[] {
       b.nbRate != null ? `NB ${rateText(b.nbRate)}` : null,
     ].filter(Boolean);
     add(b.name, {
-      kind: 'PB 정산',
-      summary: parts.length ? parts.join(' · ') : '물류수수료 · 장려금 없음',
+      kind: '정성유통 브랜드 정산',
+      summary: parts.length ? parts.join(' · ') : '물류수수료 · 매출장려금 없음',
       to: `/jangsung?brand=${b.id}`,
     });
   }

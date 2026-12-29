@@ -2,18 +2,18 @@
 import { ArrowRight } from 'lucide-react';
 import { Chip, Num, Section } from '@foodcook/ui';
 import {
-  JANGAN_FEE_EXAMPLE,
-  JANGAN_SPECIALS,
+  JANGHAN_FEE_EXAMPLE,
+  JANGHAN_SPECIALS,
   LOGISTICS_RULES,
   SUGUKKAL_EXAMPLE,
 } from '../config/partners';
 import { pct, won } from '../libs/pb-calc';
 
-const FLOW = ['장한유통', '쿡 (다른 장려금과 합침)', '프랜차이즈 본사'];
+const FLOW = ['장한유통', '쿡 (다른 매출장려금과 합침)', '프랜차이즈 본사'];
 
 /** 앱 사용료 계산 순서 — 영수증처럼 위에서 아래로 */
 function FeeSteps() {
-  const ex = JANGAN_FEE_EXAMPLE;
+  const ex = JANGHAN_FEE_EXAMPLE;
   const final = ex.order - ex.uniform - ex.cancel;
   const fee = pct(final, ex.rate);
   const rows = [
@@ -106,7 +106,7 @@ function LogisticsRules() {
   );
 }
 
-export default function JanganDetail() {
+export default function JanghanDetail() {
   const ex = SUGUKKAL_EXAMPLE;
   const franchiseRows = ex.rows.filter((r) => !r.direct);
   const total = franchiseRows.length * ex.perUnit;
@@ -184,7 +184,7 @@ export default function JanganDetail() {
 
       <Section title="특이사항">
         <div className="grid gap-3 md:grid-cols-2">
-          {JANGAN_SPECIALS.map((s) => (
+          {JANGHAN_SPECIALS.map((s) => (
             <div
               key={s.title}
               className="border-line-subtle flex flex-col gap-2 rounded-md border p-3"

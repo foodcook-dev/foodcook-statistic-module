@@ -1,4 +1,5 @@
-// 장한유통(정성유통) PB 정산 — 공식 · 브랜드 표 · 단계별 풀이 + 계산기 (?brand=)
+// 정성유통 브랜드 정산(장한유통이 정산) — 공식 · 브랜드 표 · 단계별 풀이 + 계산기 (?brand=)
+import FormulaCards from '../components/FormulaCards';
 import { useSearchParams } from 'react-router';
 import { Banner, Card, CardHeader, Chip, Num, Page, PageHeader, Section } from '@foodcook/ui';
 import PbCalculator from '../components/PbCalculator';
@@ -18,27 +19,9 @@ export default function JangsungPage() {
 
   return (
     <Page>
-      <PageHeader title="장한유통 PB 정산" description={JANGSUNG_INTRO.join(' ')} />
+      <PageHeader title="정성유통 브랜드 정산" description={JANGSUNG_INTRO.join(' ')} />
 
-      <Card>
-        <CardHeader title="정산 공식" />
-        <div className="grid gap-3 md:grid-cols-2">
-          <div className="bg-subtle flex flex-col gap-1 rounded-md p-4">
-            <span className="t-caption-12 text-fg-muted">PB(전용) 상품</span>
-            <span className="t-heading-16 text-fg-strong">
-              본사 지급액 = 총 판매금액 − 매입원가 − 장한 마진
-            </span>
-            <span className="t-body-13 text-fg-muted">
-              장한 마진 = 총 판매금액 × 브랜드별 마진율. 매입원가 = 매입단가 × 판매수량
-            </span>
-          </div>
-          <div className="bg-subtle flex flex-col gap-1 rounded-md p-4">
-            <span className="t-caption-12 text-fg-muted">NB(범용) 상품</span>
-            <span className="t-heading-16 text-fg-strong">본사 지급액 = 판매금액 × 브랜드별 %</span>
-            <span className="t-body-13 text-fg-muted">NB 지급이 없는 브랜드도 있습니다.</span>
-          </div>
-        </div>
-      </Card>
+      <FormulaCards />
 
       <Card padded={false}>
         <div className="px-5 pt-4">
@@ -103,7 +86,7 @@ export default function JangsungPage() {
               marginRate={selected.pbMargin}
             />
           ) : (
-            <Banner tone="info">{selected.name}은(는) 물류수수료 · 장려금이 없습니다.</Banner>
+            <Banner tone="info">{selected.name}은(는) 물류수수료 · 매출장려금이 없습니다.</Banner>
           )}
           {!!selected.notes.length && (
             <Section title="특이사항">

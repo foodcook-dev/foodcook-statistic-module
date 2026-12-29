@@ -1,7 +1,7 @@
 // 정산 백과사전 계산 확인 — 노션 「견적서 대시보드 정리」 예시 금액과 비교한다
 // 실행: npx tsx --tsconfig tsconfig.app.json scripts/check-guide-calc.ts
 import { JANGSUNG_BRANDS } from '../src/settlement-guide/config/jangsung-pb';
-import { JANGAN_FEE_EXAMPLE } from '../src/settlement-guide/config/partners';
+import { JANGHAN_FEE_EXAMPLE } from '../src/settlement-guide/config/partners';
 import { calcAppFee, calcPb } from '../src/settlement-guide/libs/pb-calc';
 
 /** 본사 지급액 기대값(노션 예시) */
@@ -39,7 +39,7 @@ for (const b of JANGSUNG_BRANDS) {
 eq('앱 수수료 6.6% (100만 원)', calcAppFee(1_000_000, 6.6), { fee: 66000, net: 934000 });
 eq('앱 수수료 4.95% (100만 원)', calcAppFee(1_000_000, 4.95), { fee: 49500, net: 950500 });
 
-const j = JANGAN_FEE_EXAMPLE;
+const j = JANGHAN_FEE_EXAMPLE;
 eq('장한 앱 사용료 예시', calcAppFee(j.order - j.uniform - j.cancel, j.rate).fee, 62040);
 
 if (fail) {

@@ -14,7 +14,7 @@ export interface Term {
 
 /** 파트너사 정산 */
 export interface Partner {
-  id: 'surang' | 'singsing' | 'jangan';
+  id: 'surang' | 'singsing' | 'janghan';
   name: string;
   /** 한 줄 요약 */
   summary: string;
@@ -28,10 +28,10 @@ export interface Partner {
   brands?: string[];
 }
 
-/** 장려금 지급 기준 */
+/** 매출장려금 지급 기준 */
 export type PayBasis = 'per_unit' | 'rate' | 'excluded';
 
-/** 장려금 품목 하나 */
+/** 매출장려금 품목 하나 */
 export interface IncentiveItem {
   name: string;
   /** 상품번호 — 모르면 비움 */
@@ -43,7 +43,7 @@ export interface IncentiveItem {
   rate?: number;
 }
 
-/** 프랜차이즈 장려금 */
+/** 프랜차이즈 매출장려금 */
 export interface FranchiseIncentive {
   id: string;
   /** 브랜드 이름 — 여러 브랜드가 같은 조건이면 names 에 모두 */
@@ -57,7 +57,7 @@ export interface FranchiseIncentive {
   exception?: boolean;
 }
 
-/** 장한유통 PB 정산 예시 */
+/** 정성유통 브랜드 정산 예시 */
 export interface PbExample {
   item: string;
   qty: number;

@@ -1,7 +1,7 @@
-// 프랜차이즈 장려금 — 브랜드별 기본요율 · 건당지급 · 요율지급 · 매출제외
+// 프랜차이즈 매출장려금 — 브랜드별 기본요율 · 건당지급 · 요율지급 · 매출제외
 import type { FranchiseIncentive, IncentiveItem } from '../types';
 
-/** 장려금 정산일(매월) */
+/** 매출장려금 정산일(매월) */
 export const INCENTIVE_PAY_DAY = 25;
 
 /** 닭칼국수 브랜드 공통 매출제외 — 손질 · 원물배추 6종 */
@@ -14,7 +14,7 @@ const CABBAGE_EXCLUDED: IncentiveItem[] = [
   { name: '상 손질배추(52/5입/통/8.5kg내외)', productNo: '2636', basis: 'excluded' },
 ];
 
-/** 브랜드 공통 매출제외 — 식자재쿡 PB · 식용유 16종(장려금 운영 정책 시트 기준) */
+/** 브랜드 공통 매출제외 — 식자재쿡 PB · 식용유 16종(매출장려금 운영 정책 시트 기준) */
 const COOK_PB_EXCLUDED: IncentiveItem[] = [
   { name: '[파격특가] 식자재쿡 콩식용유(100%) 18L 말', productNo: '2065', basis: 'excluded' },
   { name: '식자재쿡 계란(대란) 30구 판', productNo: '1560', basis: 'excluded' },
@@ -67,7 +67,7 @@ export const INCENTIVES: FranchiseIncentive[] = [
     ],
     notes: [
       '식용유 5종은 1개당 1,000원을 지급하고, 기본요율 계산에서 뺍니다.',
-      '식자재쿡 PB(계란 · 쌀 · 세제 등) 11종은 매출제외로, 장려금을 지급하지 않습니다.',
+      '식자재쿡 PB(계란 · 쌀 · 세제 등) 11종은 매출제외로, 매출장려금을 지급하지 않습니다.',
     ],
   },
   {
@@ -400,7 +400,7 @@ export const INCENTIVES: FranchiseIncentive[] = [
   },
 ];
 
-/** 장려금 지급 기준 4종 — 그림 카드 */
+/** 매출장려금 지급 기준 4종 — 그림 카드 */
 export const PAY_RULES = [
   {
     key: 'base',
@@ -423,7 +423,7 @@ export const PAY_RULES = [
   {
     key: 'excluded',
     title: '매출제외',
-    body: '장려금 없음 (식자재쿡 마진으로 파는 상품)',
+    body: '매출장려금 없음 (식자재쿡 마진으로 파는 상품)',
     example: '보통 프랜차이즈 PB · 식자재쿡 PB',
   },
 ] as const;
