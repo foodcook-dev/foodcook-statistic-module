@@ -18,9 +18,18 @@ import {
   type IssueItem,
 } from '@foodcook/ui';
 import { useIsMobile, useSelection } from '@foodcook/ui/hooks';
-import { FEE_KIND, HELP, L, PRICE_MODE, PRICE_MODE_ORDER, priceModeHint } from '../config/labels';
+import {
+  FEE_KIND,
+  HELP,
+  L,
+  PRICE_MODE,
+  PRICE_MODE_ORDER,
+  priceModeHint,
+  COST_TERM,
+} from '../config/labels';
 import { isBackMargin, priceDefaultOf } from '../libs/calc';
 import BackMarginBadge from './BackMarginBadge';
+import CostOverrideDialog from './CostOverrideDialog';
 import FeeEditDialog, { type FeeEditTarget } from './FeeEditDialog';
 import { feeCellAttrs, focusFeeCell, neighborFeeCell, type NavDir } from './fee-cell-nav';
 import { describeFee, describePrice, describePriceDefault } from '../libs/diff';
@@ -98,6 +107,8 @@ export default function PriceStep({
   const pd = priceDefaultOf(draft);
   const [keyword, setKeyword] = useState('');
   const [flash, setFlash] = useState<string | null>(null);
+  /** 정산가 지정하기 대화상자를 연 줄 id */
+  const [costEdit, setCostEdit] = useState<number | null>(null);
   const [feeEdit, setFeeEdit] = useState<FeeEditTarget | null>(null);
   const closeFeeEdit = useCallback(() => setFeeEdit(null), []);
   const tableRef = useRef<HTMLDivElement>(null);
@@ -227,6 +238,22 @@ export default function PriceStep({
                   </>
                 }
               />
+            )}
+            {l.costOverride && (
+              <Tooltip
+                content={`${l.costOverride.exclusive ? '전용상품(본사 정산) · ' : ''}${l.costOverride.memo} 눌러서 실제 원가 · 본사에 보여 주는 매입가를 봅니다.`}
+              >
+                <button
+                  type="button"
+                  className="shrink-0 rounded-full"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setCostEdit(l.id);
+                  }}
+                >
+                  <Chip className="chip-violet">{COST_TERM.badge}</Chip>
+                </button>
+              </Tooltip>
             )}
             {comments[l.id] !== undefined && (
               <Tooltip content={`관리자: ${comments[l.id] || '수정 필요'}`}>
@@ -638,6 +665,12 @@ export default function PriceStep({
         </div>
       </Card>
 
+      <CostOverrideDialog
+        line={draft.lines.find((l) => l.id === costEdit) ?? null}
+        readOnly={readOnly}
+        onClose={() => setCostEdit(null)}
+        onApply={onChange}
+      />
       <FeeEditDialog
         target={feeEdit}
         draft={draft}

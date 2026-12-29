@@ -120,6 +120,12 @@ export function diffDrafts(
             ? '같음(입력 없음)'
             : `${won(l.invoicePurchase)}${l.invoiceMemo ? ` · ${l.invoiceMemo}` : ''}`,
       });
+    if (JSON.stringify(b.costOverride) !== JSON.stringify(l.costOverride))
+      fields.push({
+        field: '정산가 지정',
+        before: describeOverride(b),
+        after: describeOverride(l),
+      });
     for (const k of ['logistics', 'incentive'] as FeeKind[])
       if (!same(b[k], l[k]))
         fields.push({
@@ -194,4 +200,16 @@ export function lossItems(next: QuoteDraft, diff: DraftDiff): LossItem[] {
     .sort(
       (a, b) => Number(b.isNew) - Number(a.isNew) || a.price - a.purchase - (b.price - b.purchase),
     );
+}
+
+/** 정산가 지정 한 줄 설명 — 결재 비교용 */
+function describeOverride(l: QuoteLine) {
+  const c = l.costOverride;
+  if (!c) return '없음';
+  const actual =
+    c.how === 'yield'
+      ? `실제 원가 (${won(c.rawCost)} + 손질비 ${won(c.processingCost)}) ÷ ${c.units ?? '?'}개 = ${won(l.purchase)}`
+      : `실제 원가 ${won(l.purchase)}(ERP 그대로)`;
+  const settle = `본사에 보여 주는 매입가 ${c.settle == null ? '실제 원가와 같음' : won(c.settle)}`;
+  return `${c.exclusive ? '전용상품 · ' : ''}${actual} · ${settle}`;
 }

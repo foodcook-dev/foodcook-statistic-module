@@ -50,8 +50,27 @@ export interface QuoteLine {
   value: number | null;
   logistics: FeeSetting;
   incentive: FeeSetting;
+  /** 정산가 지정 상품(전용상품 본사 정산 · 손질비 포함 원가) — 없으면 null */
+  costOverride: CostOverrideDraft | null;
   /** 목업 예시 줄 */
   synthetic?: boolean;
+}
+
+/** 정산가 지정하기 — 규칙 원본은 settlement-guide/config/cost-overrides.ts. 마진은 purchase(실제 원가)로 계산한다 */
+export interface CostOverrideDraft {
+  /** 전용상품으로 본사 정산(본사 지급액 = 판매금액 − 본사에 보여 주는 매입가 − 판매금액 × 장한 마진%) */
+  exclusive: boolean;
+  /** 실제 원가 — erp ERP 매입가 그대로 · yield 원물값 + 손질비 ÷ 나온 개수 */
+  how: 'erp' | 'yield';
+  /** ERP 매입가 */
+  erpCost: number | null;
+  rawLabel: string;
+  rawCost: number | null;
+  processingCost: number | null;
+  units: number | null;
+  /** 본사에 보여 주는 매입가 — null 이면 실제 원가와 같음 */
+  settle: number | null;
+  memo: string;
 }
 
 /** 견적서 밖 주문 상품 — 가격은 못 고치고 물류수수료 · 장려금만 */

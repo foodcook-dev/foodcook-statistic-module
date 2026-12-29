@@ -6,8 +6,11 @@ import franchisesJson from '@/mock/franchises_search.json';
 import outsideJson from '@/mock/outside_90d.json';
 import productSalesJson from '@/mock/product_sales_2569.json';
 import salesJson from '@/mock/sales_90d.json';
+import { COST_OVERRIDES } from '@/settlement-guide/config/cost-overrides';
+import { yieldCost } from '@/settlement-guide/libs/pb-calc';
 import type {
   ApprovalRequest,
+  CostOverrideDraft,
   EstimateMeta,
   FeeKind,
   FeeMode,
@@ -49,6 +52,40 @@ const SYNTHETIC_INVOICE: Record<number, { price: number; memo: string }> = {
 
 const INHERIT: FeeSetting = { mode: 'inherit', value: null };
 
+/**
+ * 정산가 지정 상품 예시 — 안주일체 견적서(#277) 상품을 이 견적서 목업에 [예시] 줄로 붙인다.
+ * 판매가 · ERP 매입가는 장한 마진 목데이터(2026-12-27) 값
+ */
+const SYNTHETIC_OVERRIDE_LINES = [
+  { id: 990034, productId: 10034, category: '김치', listPrice: 48000, erpCost: 30000 },
+  { id: 990151, productId: 10151, category: '수산', listPrice: 58750, erpCost: null },
+];
+const OVERRIDE_NAME: Record<number, string> = {
+  10034: '[예시] 속리산김치(배추국내,고추중국) 10kg BOX',
+  10151: '[예시] 포클랜드오징어(원양산)(M)(10미)(봉)',
+};
+
+function overrideDraft(productId: number, erpCost: number | null): CostOverrideDraft | null {
+  const o = COST_OVERRIDES.find((x) => x.productId === productId);
+  if (!o) return null;
+  const y = o.actual.kind === 'yield' ? o.actual : null;
+  return {
+    exclusive: o.exclusive,
+    how: y ? 'yield' : 'erp',
+    erpCost,
+    rawLabel: y?.rawLabel ?? '',
+    rawCost: y?.rawCost ?? null,
+    processingCost: y?.processingCost ?? null,
+    units: y?.units ?? null,
+    settle: o.settle.kind === 'fixed' ? o.settle.value : null,
+    memo: o.memo,
+  };
+}
+
+/** 정산가 지정 상품의 실제 원가 — ERP 그대로 또는 (원물값 + 손질비) ÷ 나온 개수 */
+export const overrideActual = (c: CostOverrideDraft) =>
+  c.how === 'yield' ? yieldCost(c) : c.erpCost;
+
 function initialDraft(): QuoteDraft {
   const overrides = feeJson.overrides as {
     line_id: number;
@@ -78,9 +115,30 @@ function initialDraft(): QuoteDraft {
       value: l.value == null ? null : Number(l.value),
       logistics: ov(l.id, 'logistics'),
       incentive: ov(l.id, 'incentive'),
+      costOverride: null,
       synthetic: '_synthetic' in l,
     };
   });
+  for (const x of SYNTHETIC_OVERRIDE_LINES) {
+    const costOverride = overrideDraft(x.productId, x.erpCost);
+    lines.push({
+      id: x.id,
+      productId: x.productId,
+      name: OVERRIDE_NAME[x.productId],
+      category: x.category,
+      company: '장한유통',
+      listPrice: x.listPrice,
+      purchase: costOverride ? overrideActual(costOverride) : x.erpCost,
+      invoicePurchase: null,
+      invoiceMemo: '',
+      mode: 'no_discount',
+      value: null,
+      logistics: { ...INHERIT },
+      incentive: { ...INHERIT },
+      costOverride,
+      synthetic: true,
+    });
+  }
   const extras = outsideJson.items.map((x) => ({
     productId: x.id,
     name: x.name,

@@ -7,3 +7,14 @@
 [data-qb-shell] [data-page] {
   padding: 0;
 }
+
+/* 새 칩 색 — 기존 톤(brand · info · warning · error · pending · neutral · success)과 겹치지 않게 차트 색(보라 · 청록)을 soft 칩 모양으로 쓴다.
+   레이어 밖에 두어 Chip 의 기본 톤 클래스보다 앞선다. 테마가 바뀌면 토큰을 따라 바뀐다. */
+.chip-violet {
+  background-color: color-mix(in oklab, var(--cook-chart-series-5) 13%, var(--cook-bg-surface));
+  color: color-mix(in oklab, var(--cook-chart-series-5) 72%, var(--cook-fg-strong));
+}
+.chip-teal {
+  background-color: color-mix(in oklab, var(--cook-chart-series-2) 13%, var(--cook-bg-surface));
+  color: color-mix(in oklab, var(--cook-chart-series-2) 72%, var(--cook-fg-strong));
+}
