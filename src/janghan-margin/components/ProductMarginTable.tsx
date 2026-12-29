@@ -4,7 +4,7 @@ import { Cell2, DataTable, Num, type Column } from '@foodcook/ui';
 import { STORE_TYPE_LABEL } from '../config/labels';
 import BundleName from './BundleName';
 import FlagChip from './FlagChip';
-import FlagFilter, { type FlagMode } from './FlagFilter';
+import { FlagFilterChips, FlagFilterHeader, type FlagSel } from './FlagFilter';
 import type { Flag } from '../types';
 import type { ViewRow } from '../hooks/useMarginData';
 import { sumDeductions } from '../libs/margin-calc';
@@ -143,6 +143,7 @@ const COLUMNS: Column<ViewRow>[] = [
   },
   {
     key: 'flags',
+    // 머리글은 표 안에서 필터 아이콘을 달아 바꾼다(ProductMarginTable)
     header: '표시',
     // 칩은 한 줄로 둔다(줄바꿈하면 행 높이가 들쭉날쭉) — 많아야 3개라 그만큼 폭을 잡는다
     minWidth: 300,
@@ -168,10 +169,7 @@ export default function ProductMarginTable({
   maxHeight?: number;
 }) {
   const [sort, setSort] = useState('-margin30');
-  const [flagSel, setFlagSel] = useState<{ selected: Flag[]; mode: FlagMode }>({
-    selected: [],
-    mode: 'any',
-  });
+  const [flagSel, setFlagSel] = useState<FlagSel>({ selected: [], mode: 'any' });
 
   /** 지금 표에 있는 표시와 상품 수 — 많은 순 */
   const flagOptions = useMemo(() => {
@@ -179,6 +177,22 @@ export default function ProductMarginTable({
     for (const r of rows) for (const f of visibleFlags(r)) n.set(f, (n.get(f) ?? 0) + 1);
     return [...n].map(([flag, count]) => ({ flag, count })).sort((a, b) => b.count - a.count);
   }, [rows]);
+
+  /** 「표시」 칸 머리에 필터 아이콘 — 노션처럼 칸 머리에서 바로 고른다 */
+  const columns = useMemo(
+    () =>
+      COLUMNS.map((c) =>
+        c.key === 'flags' && flagOptions.length
+          ? {
+              ...c,
+              header: (
+                <FlagFilterHeader options={flagOptions} value={flagSel} onChange={setFlagSel} />
+              ),
+            }
+          : c,
+      ),
+    [flagOptions, flagSel],
+  );
 
   const filtered = useMemo(() => {
     const sel = flagSel.selected;
@@ -198,12 +212,10 @@ export default function ProductMarginTable({
 
   return (
     <div className="flex flex-col gap-2">
-      {flagOptions.length > 0 && (
+      {flagSel.selected.length > 0 && (
         <div className="px-5">
-          <FlagFilter
-            options={flagOptions}
-            selected={flagSel.selected}
-            mode={flagSel.mode}
+          <FlagFilterChips
+            value={flagSel}
             onChange={setFlagSel}
             shown={filtered.length}
             total={rows.length}
@@ -211,7 +223,7 @@ export default function ProductMarginTable({
         </div>
       )}
       <DataTable
-        columns={COLUMNS}
+        columns={columns}
         rows={sorted}
         rowKey={(r) => r.key}
         sort={sort}
