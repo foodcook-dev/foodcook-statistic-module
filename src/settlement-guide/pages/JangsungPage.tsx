@@ -4,12 +4,15 @@ import { useSearchParams } from 'react-router';
 import { Banner, Card, CardHeader, Chip, Num, Page, PageHeader, Section } from '@foodcook/ui';
 import PbCalculator from '../components/PbCalculator';
 import { JANGSUNG_BRANDS, JANGSUNG_INTRO } from '../config/jangsung-pb';
+import { productClassNotes } from '../config/product-class';
 
 const sinceLabel = (s?: string) => (s ? `${Number(s.slice(5))}월부터` : null);
 
 export default function JangsungPage() {
   const [params, setParams] = useSearchParams();
   const selected = JANGSUNG_BRANDS.find((b) => b.id === params.get('brand')) ?? JANGSUNG_BRANDS[0];
+  // 분류 예외(product-class.ts)도 특이사항에 함께 보여 준다
+  const notes = [...selected.notes, ...productClassNotes(selected.name)];
 
   const pick = (id: string) => {
     const next = new URLSearchParams(params);
@@ -88,10 +91,10 @@ export default function JangsungPage() {
           ) : (
             <Banner tone="info">{selected.name}은(는) 물류수수료 · 매출장려금이 없습니다.</Banner>
           )}
-          {!!selected.notes.length && (
+          {!!notes.length && (
             <Section title="특이사항">
               <ul className="t-body-14 text-fg-body flex list-disc flex-col gap-1 pl-5">
-                {selected.notes.map((n) => (
+                {notes.map((n) => (
                   <li key={n}>{n}</li>
                 ))}
               </ul>
