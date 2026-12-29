@@ -243,7 +243,8 @@ async function realDraft(estimateId: number): Promise<QuoteDraft> {
     extras: [],
     priceDefault: { mode: 'no_discount', value: null },
     feeDefaults: feeDefaultsFromRules(rules),
-    settings: feeJson.assumptions as QuoteDraft['settings'],
+    // 지금 ERP 견적가에는 물류수수료 · 본사 장려금이 이미 들어 있다(마진율에 포함) — 위에 더하지 않는다
+    settings: { ...(feeJson.assumptions as QuoteDraft['settings']), feesIncluded: true },
   };
 }
 

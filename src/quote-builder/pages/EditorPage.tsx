@@ -352,6 +352,7 @@ export default function EditorPage() {
             onPriceModes={s.setPriceModes}
             focusLine={focus}
             rules={rules}
+            franchise={meta.data.franchiseName}
           />
           <MoreInfoSection draft={draft} calc={calc} meta={meta.data} sales={sales.data} />
         </>

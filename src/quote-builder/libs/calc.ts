@@ -193,12 +193,19 @@ function buildResult(
   incentive: ReturnType<typeof feeAmount>,
   monthlyQty: number,
   purchase: number | null,
+  feesIncluded = false,
 ): LineResult {
   const issues = [...baseIssues, ...logistics.issues, ...incentive.issues];
   const hasError = issues.some((i) => i.level === 'error');
   const lg = logistics.fee.amount;
   const ic = incentive.fee.amount;
-  const final = price != null && lg != null && ic != null && !hasError ? price + lg + ic : null;
+  // 수수료가 견적가에 들어 있으면(지금 ERP 견적서) 최종 견적가 = 견적가, 아니면 견적가 위에 더한다
+  const final =
+    price != null && lg != null && ic != null && !hasError
+      ? feesIncluded
+        ? price
+        : price + lg + ic
+      : null;
   return {
     key,
     price,
@@ -233,6 +240,7 @@ export function calcLine(raw: QuoteLine, draft: QuoteDraft, monthlyQty: number):
     hidden ? emptyFee() : feeAmount('incentive', line.incentive, ...args),
     monthlyQty,
     line.purchase,
+    draft.settings.feesIncluded,
   );
 }
 
@@ -258,6 +266,7 @@ export function calcExtra(line: ExtraLine, draft: QuoteDraft): LineResult {
     feeAmount('incentive', line.incentive, ...args),
     line.monthlyQty,
     line.purchase,
+    draft.settings.feesIncluded,
   );
 }
 

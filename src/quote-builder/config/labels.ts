@@ -17,6 +17,11 @@ export const L = {
   logistics: '물류수수료',
   incentive: '본사 장려금',
   final: '최종 견적가',
+  feesIncludedGroup: '수수료(견적가에 포함)',
+  feesIncludedHelp:
+    '지금 견적서는 이 금액이 견적가 안에 이미 들어 있어 따로 더하지 않습니다(견적가에서 빠져 본사에 가는 돈).',
+  finalIncludedHelp:
+    '견적가 그대로입니다. 지금 견적서는 물류수수료 · 본사 장려금이 견적가(마진율) 안에 들어 있어 위에 더하지 않습니다. 예) 마진 12% + 본사 장려금 3% = 고정마진율 15%',
   monthlyQty: '한 달 예상 수량',
   margin: '마진',
   extra: '견적서 밖 주문 상품',
@@ -313,6 +318,13 @@ export const BRAND_RULE = {
   },
   where: { franchise: '가맹점 주문만', direct: '직영점 제외' },
   more: (n: number) => `외 ${n}개`,
+} as const;
+
+/** 상품 줄의 물류수수료 · 본사 장려금이 백과사전 규칙과 다를 때 경고 칸 */
+export const RULE_DIFF = {
+  label: '규칙과 다름',
+  help: '정산 백과사전 규칙과 다르게 정해져 있습니다. 일부러 바꾼 것이면 그대로 두셔도 됩니다.',
+  item: (kind: string, want: string, now: string) => `${kind}: 규칙 ${want} · 지금 ${now}`,
 } as const;
 
 /** 정성 PB 나누기 줄 — "견적가 23,300 = 매입 13,980 + 장한 몫 1,631(7%) + 본사 정산 7,689" */

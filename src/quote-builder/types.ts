@@ -29,6 +29,9 @@ export type FeeKind = 'logistics' | 'incentive';
 export interface CalcSettings {
   basis: 'estimate' | 'purchase';
   rounding: 'ten' | 'one';
+  /** 물류수수료 · 본사 장려금이 견적가 안에 이미 들어 있음(지금 ERP 견적서) — 최종 견적가 = 견적가.
+   *  없거나 false 면 새 견적서처럼 견적가 위에 더한다 */
+  feesIncluded?: boolean;
 }
 
 /** 견적서 한 줄(편집 대상) */

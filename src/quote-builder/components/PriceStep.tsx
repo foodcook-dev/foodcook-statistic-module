@@ -28,6 +28,7 @@ import {
   priceModeHint,
   COST_TERM,
   JANGSUNG_SPLIT,
+  RULE_DIFF,
   LINE_TAG_STYLE,
 } from '../config/labels';
 import {
@@ -42,6 +43,7 @@ import CostOverrideDialog from './CostOverrideDialog';
 import FeeEditDialog, { type FeeEditTarget } from './FeeEditDialog';
 import { feeCellAttrs, focusFeeCell, neighborFeeCell, type NavDir } from './fee-cell-nav';
 import { describeFee, describePrice, describePriceDefault } from '../libs/diff';
+import { feeDefaultsFromRules, lineFeesFromRules } from '../libs/brand-defaults';
 import type {
   FeeKind,
   FeeMode,
@@ -71,6 +73,8 @@ interface Props {
   focusLine?: { id: number; n: number } | null;
   /** 이 브랜드 정산 규칙 — 줄 칩 · 정성 PB 나누기 열. 없으면(null) 둘 다 그리지 않는다 */
   rules?: BrandRuleSummary | null;
+  /** 프랜차이즈 이름 — 직영점 견적서면 물류수수료 규칙을 빼고 비교한다 */
+  franchise?: string;
 }
 
 /** 머리글 — 툴팁 설명 + (선택) 이름 옆 작은 뜻풀이 */
@@ -128,11 +132,31 @@ export default function PriceStep({
   onPriceModes,
   focusLine,
   rules = null,
+  franchise = '',
 }: Props) {
   const pbMargin = rules?.jangsung?.pbMargin ?? null;
   const mobile = useIsMobile();
   const gridHeight = useGridHeight(mobile);
   const pd = priceDefaultOf(draft);
+  /** 지금 ERP 견적서 — 수수료가 견적가 안에 들어 있어 최종 견적가 = 견적가 */
+  const included = !!draft.settings.feesIncluded;
+  /** 물류수수료 · 본사 장려금이 백과사전 규칙과 다른 칸 — "본사 장려금: 규칙 건당 1,000원 · 지금 3%" */
+  const ruleDefaults = useMemo(() => feeDefaultsFromRules(rules), [rules]);
+  const ruleDiff = (l: QuoteLine): string[] => {
+    if (!rules) return [];
+    const want = lineFeesFromRules(rules, franchise, l.productId, l.productType);
+    const eff = (f: FeeSetting, d: Record<FeeKind, FeeSetting>, k: FeeKind) =>
+      f.mode === 'inherit' ? d[k] : f;
+    const same = (a: FeeSetting, b: FeeSetting) =>
+      (a.mode === 'none' && b.mode === 'none') || (a.mode === b.mode && a.value === b.value);
+    return (['logistics', 'incentive'] as FeeKind[]).flatMap((k) => {
+      const want1 = eff(want[k], ruleDefaults, k);
+      const now = eff(l[k], draft.feeDefaults, k);
+      return same(want1, now)
+        ? []
+        : [RULE_DIFF.item(FEE_KIND[k], describeFee(want1), describeFee(now))];
+    });
+  };
   const [keyword, setKeyword] = useState('');
   const [flash, setFlash] = useState<string | null>(null);
   /** 정산가 지정하기 대화상자를 연 줄 id */
@@ -292,7 +316,7 @@ export default function PriceStep({
     {
       key: 'fee',
       header: head(
-        '+ 수수료 붙이기',
+        included ? L.feesIncludedGroup : '+ 수수료 붙이기',
         readOnly
           ? undefined
           : '칸을 누르면 그 상품만 바꿉니다. 여러 상품은 체크한 뒤 표 위 줄에서 한 번에 바꿉니다. 회색 "기본"은 견적서 기본값을 따르는 중입니다.',
@@ -364,18 +388,21 @@ export default function PriceStep({
                 </Chip>
               );
             })()}
-            {lineRuleTags(rules, l.productId, l.productType).map((t) => {
-              const st = LINE_TAG_STYLE[t.kind];
-              return (
-                <Tooltip key={t.kind} content={t.help}>
-                  <span tabIndex={0} className="inline-flex shrink-0">
-                    <Chip tone={st.tone} variant={st.variant} className={st.className}>
-                      {t.label}
-                    </Chip>
-                  </span>
-                </Tooltip>
-              );
-            })}
+            {/* 수수료 규칙은 물류수수료 · 본사 장려금 칸에 값으로 보이므로, 칸에 안 보이는 정성 PB/NB 분류만 뱃지로 */}
+            {lineRuleTags(rules, l.productId, l.productType)
+              .filter((t) => t.kind === 'jangsung-pb' || t.kind === 'jangsung-nb')
+              .map((t) => {
+                const st = LINE_TAG_STYLE[t.kind];
+                return (
+                  <Tooltip key={t.kind} content={t.help}>
+                    <span tabIndex={0} className="inline-flex shrink-0">
+                      <Chip tone={st.tone} variant={st.variant} className={st.className}>
+                        {t.kind === 'jangsung-pb' ? 'PB' : 'NB'}
+                      </Chip>
+                    </span>
+                  </Tooltip>
+                );
+              })}
             <span className="truncate">{l.category}</span>
           </span>
         </div>
@@ -533,7 +560,10 @@ export default function PriceStep({
       (kind): GridColumn<QuoteLine> => ({
         key: kind,
         sortable: true,
-        header: head(`+ ${FEE_KIND[kind]}`, HELP[kind]),
+        header: head(
+          included ? FEE_KIND[kind] : `+ ${FEE_KIND[kind]}`,
+          included ? `${HELP[kind]} ${L.feesIncludedHelp}` : HELP[kind],
+        ),
         group: 'fee',
         width: 104,
         align: 'right',
@@ -545,7 +575,7 @@ export default function PriceStep({
             <DerivedAmount
               className="text-fg-brand-strong font-semibold"
               value={f?.amount ?? null}
-              signed
+              signed={!included}
               caption={
                 f?.inherited ? `기본 ${describeFee(f.effective)}` : `따로 ${describeFee(l[kind])}`
               }
@@ -600,7 +630,11 @@ export default function PriceStep({
     {
       key: 'final',
       sortable: true,
-      header: head(`= ${L.final}`, HELP.final, '수수료 포함'),
+      header: head(
+        `= ${L.final}`,
+        included ? L.finalIncludedHelp : HELP.final,
+        included ? '견적가 그대로' : '수수료 포함',
+      ),
       group: 'result',
       width: 100,
       align: 'right',
@@ -625,15 +659,29 @@ export default function PriceStep({
       width: 72,
       render: (l) => {
         const issues = calc.lines[l.id]?.issues.filter((i) => i.kind === 'quote') ?? [];
-        if (!issues.length) return null;
+        const diff = ruleDiff(l);
+        if (!issues.length && !diff.length) return null;
         return (
-          <Tooltip content={issues.map((i) => i.text).join(' · ')}>
-            <span tabIndex={0} className="inline-flex">
-              <Chip tone="error" dot>
-                확인 필요
-              </Chip>
-            </span>
-          </Tooltip>
+          <span className="flex flex-col items-start gap-0.5">
+            {issues.length > 0 && (
+              <Tooltip content={issues.map((i) => i.text).join(' · ')}>
+                <span tabIndex={0} className="inline-flex">
+                  <Chip tone="error" dot>
+                    확인 필요
+                  </Chip>
+                </span>
+              </Tooltip>
+            )}
+            {diff.length > 0 && (
+              <Tooltip content={`${RULE_DIFF.help} ${diff.join(' · ')}`}>
+                <span tabIndex={0} className="inline-flex">
+                  <Chip tone="warning" dot>
+                    {RULE_DIFF.label}
+                  </Chip>
+                </span>
+              </Tooltip>
+            )}
+          </span>
         );
       },
     },
