@@ -18,6 +18,7 @@ import {
 import { dateTime } from '@foodcook/ui/lib/format';
 import { useIsMobile } from '@foodcook/ui/hooks';
 import EstimateTable from '../components/EstimateTable';
+import BrandRulesCard from '../components/BrandRulesCard';
 import DefaultsPanel from '../components/DefaultsPanel';
 import MoreInfoSection from '../components/MoreInfoSection';
 import PriceStep, { type PriceFilter } from '../components/PriceStep';
@@ -33,6 +34,7 @@ import {
   useSubmitApproval,
 } from '../hooks/useQuoteData';
 import { useQuoteEditor, useUnsaved } from '../hooks/useQuoteEditor';
+import { brandRulesForQuote } from '../libs/brand-rules.stub';
 import { calcQuote } from '../libs/calc';
 import { diffDrafts, draftsEqual } from '../libs/diff';
 
@@ -73,6 +75,13 @@ export default function EditorPage() {
     if (draft.settings.basis !== policy.basis || draft.settings.rounding !== policy.rounding)
       s.setSettings(policy);
   }, [s, draft, policy]);
+
+  // 이 브랜드 정산 규칙(정산 백과사전) — 규칙 카드 · 줄 칩 · 정성 PB 나누기가 같이 쓴다
+  const metaData = meta.data;
+  const rules = useMemo(
+    () => (metaData ? brandRulesForQuote(metaData.franchiseName, metaData.id) : null),
+    [metaData],
+  );
 
   const rejected = !pending && latest?.status === 'rejected' ? latest : null;
   const comments = useMemo(() => rejected?.lineComments ?? {}, [rejected]);
@@ -328,6 +337,7 @@ export default function EditorPage() {
             onFee={s.setFeeDefault}
             onPrice={s.setPriceDefault}
           />
+          <BrandRulesCard rules={rules} />
           <PriceStep
             draft={draft}
             base={applied.data}
@@ -340,6 +350,7 @@ export default function EditorPage() {
             onFees={s.setFees}
             onPriceModes={s.setPriceModes}
             focusLine={focus}
+            rules={rules}
           />
           <MoreInfoSection draft={draft} calc={calc} meta={meta.data} sales={sales.data} />
         </>

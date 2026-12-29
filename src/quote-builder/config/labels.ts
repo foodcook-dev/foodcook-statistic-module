@@ -7,6 +7,7 @@ import type {
   PriceMode,
   ProductType,
 } from '../types';
+import type { LineTagKind } from '../libs/brand-rules.stub';
 
 export const L = {
   listPrice: '기본가',
@@ -92,14 +93,14 @@ export const PRICE_MODE: Record<
     short: '할인율',
     easy: '기본가에서 % 할인',
     unit: '%',
-    help: '기본가에서 %만큼 깎습니다. 음수면 기본가보다 비싸게 팝니다',
+    help: '견적가 = 기본가 × (1 − 할인율), 10원 올림입니다. 음수를 넣으면 기본가보다 비싸게 팝니다',
   },
   fixed_margin: {
     label: '고정마진율',
     short: '마진율',
-    easy: '매입가에 % 마진 붙이기',
+    easy: '판매가 기준 % 남기기',
     unit: '%',
-    help: '매입가에 마진 %를 붙입니다',
+    help: '견적가의 %가 남도록 매입가에서 거꾸로 계산합니다. 견적가 = 매입가 ÷ (1 − 마진율), 10원 올림입니다(매입가 × (1 + 마진율)이 아닙니다)',
   },
   no_discount: {
     label: '할인 없음',
@@ -213,3 +214,124 @@ export const ESTIMATE_HELP = {
   period:
     '계약 시작일 ~ 종료일입니다. 아래 줄은 오늘 기준 남은 기간입니다. 예) 2026-12-04 ~ 2029-12-04 · 35개월 남음',
 } as const;
+
+/* ───────── 가격 설정 계산식 미리보기 — 숫자는 libs/calc.ts linePrice 결과를 그대로 넣는다 ───────── */
+
+const won = (v: number) => `${Math.round(v).toLocaleString('ko-KR')}원`;
+
+export const PRICE_PREVIEW = {
+  /** 고정마진율 — "매입 17,200원 ÷ (1 − 8%) = 18,700원 · 판매가의 8%(1,500원)가 남습니다" */
+  margin: (purchase: number, rate: number, price: number) =>
+    `매입 ${won(purchase)} ÷ (1 − ${rate}%) = ${won(price)} · 판매가의 ${rate}%(${won(price - purchase)})가 남습니다`,
+  /** 고정할인율 — "기본가 19,780원 × (1 − 5%) = 18,800원 · 기본가보다 980원 쌉니다" */
+  discount: (listPrice: number, rate: number, price: number) => {
+    const gap = listPrice - price;
+    const op = rate < 0 ? `(1 + ${-rate}%)` : `(1 − ${rate}%)`;
+    const head = `기본가 ${won(listPrice)} × ${op} = ${won(price)}`;
+    if (gap > 0) return `${head} · 기본가보다 ${won(gap)} 쌉니다`;
+    if (gap < 0) return `${head} · 기본가보다 ${won(-gap)} 비싸게 팝니다`;
+    return `${head} · 기본가와 같습니다`;
+  },
+  rounding: '10원 단위는 올림합니다',
+  noPurchase: '매입가가 없어서 마진율로 정할 수 없습니다',
+  needValue: '값을 넣으면 계산식이 보입니다',
+  /** 드롭다운 — 값을 넣기 전, 이 상품 숫자로 든 예시 */
+  marginOption: (purchase: number, rate: number, price: number) =>
+    `예) ${rate}%면 매입 ${won(purchase)} ÷ (1 − ${rate}%) = ${won(price)}`,
+  discountOption: (listPrice: number, rate: number, price: number) =>
+    `예) ${rate}%면 기본가 ${won(listPrice)} × ${rate < 0 ? `(1 + ${-rate}%)` : `(1 − ${rate}%)`} = ${won(price)}`,
+} as const;
+
+/* ───────── 이 브랜드 정산 규칙 — 말은 정산 백과사전(settlement-guide/config/labels.ts TERMS)과 맞춘다 ───────── */
+
+export const BRAND_RULE = {
+  title: '이 브랜드 정산 규칙',
+  titleHelp:
+    '정산 백과사전에 정리된 이 브랜드의 물류수수료 · 매출장려금 규칙입니다. 견적가에 붙이는 수수료를 정할 때 참고합니다. 예) 김치찜이최고야 삼겹 1개 → 3,370원',
+  none: '백과사전에 등록된 규칙이 없습니다',
+  noneHelp:
+    '정산 백과사전에 이 브랜드가 아직 없습니다. 규칙이 있다면 담당자에게 알려 주시기 바랍니다.',
+  open: '펼치기',
+  close: '접기',
+  guide: '정산 백과사전에서 자세히',
+  logistics: {
+    title: '물류수수료',
+    term: '장한유통이 PB(전용) 상품 매출의 일부를 프랜차이즈 본사에 돌려주는 돈입니다. 가맹점 주문에만 붙고 직영점 주문은 뺍니다. 예) 수국칼 매운김치분말 가맹점 1개 판매 → 133,600원',
+    empty: '이 브랜드는 물류수수료가 없습니다',
+    emptyJangsung:
+      '이 브랜드는 물류수수료 대신 아래 「정성 브랜드 정산」으로 PB 상품 금액을 본사에 정산합니다',
+    target: '대상 상품',
+    where: '붙는 곳',
+    items: '상품별 금액',
+  },
+  incentive: {
+    title: '매출장려금',
+    term: '식자재쿡이 NB(범용) 상품 매출의 일부를 프랜차이즈 본사에 돌려주는 돈입니다(견적서의 "본사 장려금"). 예) 기본요율 3% 브랜드가 한 달 NB 매출 1,000만 원 → 30만 원',
+    empty: '이 브랜드는 매출장려금이 없습니다',
+    emptyJangsung: '이 브랜드는 매출장려금 대신 아래 「정성 브랜드 정산」의 NB 요율로 지급합니다',
+    baseRate: '기본요율',
+    baseRateHelp:
+      '프랜차이즈마다 정해진 매출장려금 %입니다. 전체 매출에 곱하되, 일부 품목은 뺍니다. 예) 현풍 닭칼국수 기본요율 3%',
+    payDay: (d: number) => `매월 ${d}일 정산`,
+    perUnit: '건당지급',
+    perUnitHelp:
+      '상품 한 개가 나갈 때마다 정해진 금액을 지급합니다. 이 상품은 기본요율에서 뺍니다. 예) 상상짬뽕 콩 식용유 1개 → 1,000원',
+    ratePay: '요율지급',
+    ratePayHelp:
+      '기본요율과 다른 %를 따로 정해 둔 상품입니다. 예) 현풍 닭칼국수의 닭 상품은 3%가 아니라 2%',
+    excluded: '매출제외',
+    excludedHelp:
+      '매출장려금을 아예 주지 않는 상품입니다. 보통 프랜차이즈 PB나 식자재쿡 PB입니다. 예) 식자재쿡 계란(대란) 30구',
+    count: (n: number) => `${n}개`,
+  },
+  jangsung: {
+    title: '정성 브랜드 정산',
+    term: '정성유통에서 넘어온 브랜드는 장한유통이 PB · NB 상품을 모두 정산합니다. PB 상품은 장한이 판매가의 n%를 떼고, 매입가를 뺀 나머지를 본사에 정산합니다. 예) 안주일체 고기양념 23,300원 = 매입 13,980원 + 장한 몫 1,631원(7%) + 본사 정산 7,689원',
+    empty: '정성 브랜드가 아닙니다',
+    pbMargin: '장한 몫(PB)',
+    pbMarginHelp: (r: number) =>
+      `PB 상품 판매가의 ${r}%가 장한유통에 남고, 나머지(매입가 제외)는 본사에 정산합니다`,
+    nbRate: 'NB 요율',
+    nbRateHelp: (r: number) =>
+      `NB 상품 판매금액의 ${r}%를 본사에 지급합니다. 예) 10만 원 팔면 ${won(r * 1000)}`,
+    overrides: '별도 요율 상품',
+    noValue: '없음',
+  },
+  where: { franchise: '가맹점 주문만', direct: '직영점 제외' },
+  more: (n: number) => `외 ${n}개`,
+} as const;
+
+/** 정성 PB 나누기 줄 — "견적가 23,300 = 매입 13,980 + 장한 몫 1,631(7%) + 본사 정산 7,689" */
+export const JANGSUNG_SPLIT = {
+  column: '정성 정산 나누기',
+  columnHelp:
+    '정성 브랜드 PB 상품의 견적가를 매입 · 장한 몫 · 본사 정산으로 나눕니다. 마진율을 바꾸면 같이 바뀝니다. 예) 23,300원 = 매입 13,980원 + 장한 1,631원(7%) + 본사 7,689원',
+  short: (jangsung: number, hq: number) =>
+    `장한 ${jangsung.toLocaleString('ko-KR')} · 본사 ${hq.toLocaleString('ko-KR')}`,
+  /** 표 안 둘째 줄 — "마진 40% = 7% + 33%" */
+  relationShort: (margin: number, rate: number) =>
+    `마진 ${margin}% = ${rate}% + ${Math.round((margin - rate) * 10) / 10}%`,
+  formula: (price: number, cost: number, jangsung: number, rate: number, hq: number) =>
+    `견적가 ${won(price)} = 매입 ${won(cost)} + 장한 몫 ${won(jangsung)}(${rate}%) + 본사 정산 ${won(hq)}`,
+  /** ⓘ — "마진율 40% = 장한 7% + 본사 33%" */
+  relation: (margin: number, rate: number) =>
+    `마진율 ${margin}% = 장한 ${rate}% + 본사 ${Math.round((margin - rate) * 10) / 10}%`,
+  settleCost: '정산가 지정 상품이라 본사에 보여 주는 매입가로 나눕니다',
+  loss: '본사 정산이 0원보다 적습니다 — 견적가가 매입가 + 장한 몫보다 낮습니다',
+  none: '–',
+} as const;
+
+/** 줄 규칙 칩 모양 — 백과사전 PAY_RULE_TONE 과 같은 뜻(건당 info · 요율 success · 매출제외 neutral).
+ *  기본요율 · NB 요율은 대부분 줄에 붙는 기본이라 테두리만, 장한 몫(PB)은 전용 뱃지와 같은 색 */
+export const LINE_TAG_STYLE: Record<
+  LineTagKind,
+  { tone?: 'brand' | 'info' | 'success' | 'neutral'; variant?: 'outline'; className?: string }
+> = {
+  logistics: { tone: 'brand' },
+  'incentive-base': { tone: 'neutral', variant: 'outline' },
+  'incentive-unit': { tone: 'info' },
+  'incentive-rate': { tone: 'success' },
+  'incentive-excluded': { tone: 'neutral' },
+  'jangsung-pb': { className: 'chip-teal' },
+  'jangsung-nb': { tone: 'neutral', variant: 'outline' },
+};
