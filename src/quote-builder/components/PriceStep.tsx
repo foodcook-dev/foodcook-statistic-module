@@ -30,7 +30,11 @@ import {
   JANGSUNG_SPLIT,
   LINE_TAG_STYLE,
 } from '../config/labels';
-import { jangsungPbSplit, lineRuleTags, type BrandRuleSummary } from '../libs/brand-rules.stub';
+import {
+  jangsungPbSplit,
+  lineRuleTags,
+  type BrandRuleSummary,
+} from '@/settlement-guide/libs/brand-rules';
 import { optionExample, pricePreview } from '../libs/price-preview';
 import { isBackMargin, priceDefaultOf } from '../libs/calc';
 import BackMarginBadge from './BackMarginBadge';

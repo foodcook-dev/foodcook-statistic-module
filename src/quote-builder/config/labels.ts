@@ -7,7 +7,7 @@ import type {
   PriceMode,
   ProductType,
 } from '../types';
-import type { LineTagKind } from '../libs/brand-rules.stub';
+import type { LineTagKind } from '@/settlement-guide/libs/brand-rules';
 
 export const L = {
   listPrice: '기본가',

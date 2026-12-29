@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronUp, ExternalLink } from 'lucide-react';
 import { Button, Card, Chip, Num, Tooltip } from '@foodcook/ui';
 import { BRAND_RULE } from '../config/labels';
-import type { BrandRuleSummary, RuleItem } from '../libs/brand-rules.stub';
+import type { BrandRuleSummary, RuleItem } from '@/settlement-guide/libs/brand-rules';
 
 const T = BRAND_RULE;
 

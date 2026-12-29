@@ -34,7 +34,7 @@ import {
   useSubmitApproval,
 } from '../hooks/useQuoteData';
 import { useQuoteEditor, useUnsaved } from '../hooks/useQuoteEditor';
-import { brandRulesForQuote } from '../libs/brand-rules.stub';
+import { brandRulesForQuote } from '@/settlement-guide/libs/brand-rules';
 import { calcQuote } from '../libs/calc';
 import { diffDrafts, draftsEqual } from '../libs/diff';
 
