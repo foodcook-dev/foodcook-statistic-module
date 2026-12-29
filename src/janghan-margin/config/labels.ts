@@ -177,3 +177,16 @@ export const ORDER_APP_CLASS: Record<string, string> = {
   브랜드쿡: 'bg-success-bg text-success-fg',
   식자재쿡: 'bg-brand-tint text-fg-brand-strong',
 };
+
+/** 품목별 표 「표시」 필터 — 노션 다중 선택 필터처럼 */
+export const FLAG_FILTER = {
+  button: '표시',
+  panel: '표시로 거르기',
+  modeLabel: '거르는 방법',
+  any: '하나라도 붙은 상품',
+  none: '붙지 않은 상품',
+  anyShort: '표시 있음:',
+  noneShort: '표시 없음:',
+  clear: '모두 풀기',
+  result: (shown: number, total: number) => `${total}개 중 ${shown}개`,
+} as const;

@@ -4,6 +4,8 @@ import { Cell2, DataTable, Num, type Column } from '@foodcook/ui';
 import { STORE_TYPE_LABEL } from '../config/labels';
 import BundleName from './BundleName';
 import FlagChip from './FlagChip';
+import FlagFilter, { type FlagMode } from './FlagFilter';
+import type { Flag } from '../types';
 import type { ViewRow } from '../hooks/useMarginData';
 import { sumDeductions } from '../libs/margin-calc';
 
@@ -19,6 +21,10 @@ const SORT_VALUE: Record<string, (r: ViewRow) => number> = {
   margin7: (r) => r.margin7 ?? -Infinity,
   margin30: (r) => r.margin30 ?? -Infinity,
 };
+
+/** 표시 칸에 안 그리는 표시 — 필터에서도 뺀다 */
+const HIDDEN_FLAGS: Flag[] = ['cost_fallback', 'bundle'];
+const visibleFlags = (r: ViewRow) => r.flags.filter((f) => !HIDDEN_FLAGS.includes(f));
 
 const COLUMNS: Column<ViewRow>[] = [
   {
@@ -142,11 +148,9 @@ const COLUMNS: Column<ViewRow>[] = [
     minWidth: 300,
     render: (r) => (
       <span className="flex flex-nowrap gap-1">
-        {r.flags
-          .filter((f) => f !== 'cost_fallback' && f !== 'bundle')
-          .map((f) => (
-            <FlagChip key={f} flag={f} />
-          ))}
+        {visibleFlags(r).map((f) => (
+          <FlagChip key={f} flag={f} />
+        ))}
       </span>
     ),
   },
@@ -164,25 +168,60 @@ export default function ProductMarginTable({
   maxHeight?: number;
 }) {
   const [sort, setSort] = useState('-margin30');
+  const [flagSel, setFlagSel] = useState<{ selected: Flag[]; mode: FlagMode }>({
+    selected: [],
+    mode: 'any',
+  });
+
+  /** 지금 표에 있는 표시와 상품 수 — 많은 순 */
+  const flagOptions = useMemo(() => {
+    const n = new Map<Flag, number>();
+    for (const r of rows) for (const f of visibleFlags(r)) n.set(f, (n.get(f) ?? 0) + 1);
+    return [...n].map(([flag, count]) => ({ flag, count })).sort((a, b) => b.count - a.count);
+  }, [rows]);
+
+  const filtered = useMemo(() => {
+    const sel = flagSel.selected;
+    if (!sel.length) return rows;
+    return rows.filter((r) => {
+      const has = r.flags.some((f) => sel.includes(f));
+      return flagSel.mode === 'any' ? has : !has;
+    });
+  }, [rows, flagSel]);
+
   const sorted = useMemo(() => {
     const desc = sort.startsWith('-');
     const get = SORT_VALUE[sort.replace(/^-/, '')];
-    if (!get) return rows;
-    return [...rows].sort((a, b) => (desc ? get(b) - get(a) : get(a) - get(b)));
-  }, [rows, sort]);
+    if (!get) return filtered;
+    return [...filtered].sort((a, b) => (desc ? get(b) - get(a) : get(a) - get(b)));
+  }, [filtered, sort]);
 
   return (
-    <DataTable
-      columns={COLUMNS}
-      rows={sorted}
-      rowKey={(r) => r.key}
-      sort={sort}
-      onSortChange={setSort}
-      onRowClick={onOpen}
-      selectedKey={selectedKey}
-      maxHeight={maxHeight}
-      dense
-      empty={{ title: '조건에 맞는 상품이 없습니다' }}
-    />
+    <div className="flex flex-col gap-2">
+      {flagOptions.length > 0 && (
+        <div className="px-5">
+          <FlagFilter
+            options={flagOptions}
+            selected={flagSel.selected}
+            mode={flagSel.mode}
+            onChange={setFlagSel}
+            shown={filtered.length}
+            total={rows.length}
+          />
+        </div>
+      )}
+      <DataTable
+        columns={COLUMNS}
+        rows={sorted}
+        rowKey={(r) => r.key}
+        sort={sort}
+        onSortChange={setSort}
+        onRowClick={onOpen}
+        selectedKey={selectedKey}
+        maxHeight={maxHeight}
+        dense
+        empty={{ title: '조건에 맞는 상품이 없습니다' }}
+      />
+    </div>
   );
 }

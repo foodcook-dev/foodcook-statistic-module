@@ -72,7 +72,7 @@ yarn dev            # 개발 서버 실행 (--mode development)
 ### 견적서 프로토타입 (`quote.html`, 별도 진입점)
 
 기존 화면과 섞이지 않도록 Vite 멀티 페이지의 별도 진입점으로 둡니다. 목데이터(`src/mock/`)와 `localStorage`로만 동작합니다.
-UI는 cook-ui(`@foodcook/ui`) 디자인 시스템을 씁니다. 기획서는 [docs/quote-builder-plan.md](docs/quote-builder-plan.md)에 있습니다.
+UI는 cook-ui(`@foodcook/ui`) 디자인 시스템을 씁니다. 기획서는 [docs/quote-builder-plan.md](docs/quote-builder-plan.md), 실데이터 연결 이후 작업 기록은 [docs/견적서-작업기록.md](docs/견적서-작업기록.md)에 있습니다.
 
 | 경로(개발: `http://localhost:5173/quote#<경로>`) | 화면                                    |
 | ------------------------------------------------ | --------------------------------------- |
