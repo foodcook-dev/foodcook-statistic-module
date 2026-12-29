@@ -17,9 +17,8 @@ import {
 } from '@foodcook/ui';
 import { dateTime } from '@foodcook/ui/lib/format';
 import { useIsMobile } from '@foodcook/ui/hooks';
-import EstimatePicker from '../components/EstimatePicker';
-import FeeDefaultsCard from '../components/FeeDefaultsCard';
-import CalcRuleCard from '../components/CalcRuleCard';
+import EstimateTable from '../components/EstimateTable';
+import DefaultsPanel from '../components/DefaultsPanel';
 import MoreInfoSection from '../components/MoreInfoSection';
 import PriceStep, { type PriceFilter } from '../components/PriceStep';
 import ReviewStep from '../components/ReviewStep';
@@ -120,11 +119,12 @@ export default function EditorPage() {
     return (
       <Page>
         <PageHeader
-          title="견적서 만들기 · 고치기"
-          description="3단계로 끝납니다. 저장해도 관리자가 승인해야 적용됩니다."
+          title="견적서 고르기"
+          description="고칠 견적서를 표에서 누릅니다. 3단계로 끝나고, 관리자가 승인해야 적용됩니다."
         />
-        <Steps steps={STEPS} current={0} />
-        <EstimatePicker
+        {!mobile && <Steps steps={STEPS} current={0} />}
+        <EstimateTable
+          selectedId={s.draft?.estimateId}
           onPick={(id) => {
             useQuoteEditor.setState({ step: 1 });
             setParams({ estimate: String(id) });
@@ -316,18 +316,15 @@ export default function EditorPage() {
 
       {s.step === 1 && (
         <>
-          <CalcRuleCard
+          <DefaultsPanel
             draft={draft}
             calc={calc}
+            meta={meta.data}
             sales={sales.data}
             policy={applied.data?.settings}
             isApprover={isApprover}
-            onPreview={(st) => s.setSettings(st)}
-          />
-          <FeeDefaultsCard
-            draft={draft}
-            meta={meta.data}
             readOnly={readOnly}
+            onPreview={(st) => s.setSettings(st)}
             onFee={s.setFeeDefault}
             onPrice={s.setPriceDefault}
           />
