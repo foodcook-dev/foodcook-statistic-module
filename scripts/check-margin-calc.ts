@@ -3,6 +3,7 @@
 import meta from '../src/janghan-margin/mock/meta.json';
 import rows from '../src/janghan-margin/mock/rows.json';
 import { TRUNK_TRIP_COST, trunkRate } from '../src/settlement-guide/config/trunk';
+import { findProductClass } from '../src/settlement-guide/config/product-class';
 import { calcTrunk, pct, truckRate, yieldCost } from '../src/settlement-guide/libs/pb-calc';
 import { calcRow, simpleUnit, sumPeriod } from '../src/janghan-margin/libs/margin-calc';
 import type { RawRow } from '../src/janghan-margin/types';
@@ -97,6 +98,45 @@ eq(
   10000,
 );
 eq('수율 값 빠지면 null', yieldCost({ rawCost: 400000, processingCost: null, units: 50 }), null);
+
+// 7-1. PB · NB 분류 예외(settlement-guide/config/product-class.ts — 수기 정산 리스트)
+{
+  // ERP 기본 → PB: 오사카멘치 참깨드레싱(10139) 11,880원 · 매입 8,580원 · 장한 마진 10%
+  const sesame = find(10139, '오사카멘치');
+  if (sesame) {
+    eq('참깨드레싱 PB(ERP 기본)', [sesame.productType, sesame.pbType], ['기본', 'PB']);
+    eq('참깨드레싱 본사 지급액/개 = 11,880 − 8,580 − 1,188', sesame.unit.deductions.hq, 2112);
+  }
+  // 안주일체 펼친고등어(9963) 52,040원 · 매입 42,667원 · 7% → 52,040 − 42,667 − 3,643
+  const mackerel = find(9963, '안주일체', (r) => r.storeType === 'unknown');
+  if (mackerel) {
+    eq('펼친고등어 PB(ERP 기본)', mackerel.pbType, 'PB');
+    eq('펼친고등어 본사 지급액/개', mackerel.unit.deductions.hq, 5730);
+  }
+  const skin = find(10314, '심야식당홍');
+  if (skin) eq('심야식당홍 닭껍질 PB(ERP 기본)', skin.pbType, 'PB');
+  // 한다솥 — ERP 전용 생선 3종은 NB 8%, 자반고등어 5%, 수저집 · 냅킨 · 생선박스는 NB 기본 3%
+  const samchi = find(10337, '한다솥');
+  if (samchi) {
+    eq('삼치 NB(ERP 전용)', [samchi.productType, samchi.pbType], ['전용', 'NB']);
+    eq('삼치 본사 지급액/개 = 130,000 × 8%', samchi.unit.deductions.hq, 10400);
+  }
+  const salmon = find(10488, '한다솥');
+  if (salmon) eq('코호연어살 본사 지급액/개 = 250,000 × 8%', salmon.unit.deductions.hq, 20000);
+  const saba = find(10505, '한다솥');
+  if (saba) eq('자반고등어 본사 지급액/개 = 165,000 × 5%', saba.unit.deductions.hq, 8250);
+  const napkin = find(10351, '한다솥');
+  if (napkin) {
+    eq('칵테일냅킨 NB(ERP 전용)', napkin.pbType, 'NB');
+    eq('칵테일냅킨 본사 지급액/개 = 35,500 × 3%', napkin.unit.deductions.hq, 1065);
+  }
+  // 소불고기솥밥소스(10341)는 예외 없음 — 그대로 PB(위 4번)
+  eq(
+    '코호연어살 별도 요율은 한다솥만(부막 · 공통 견적서 아님)',
+    [findProductClass(10488, '한다솥')?.nbRate, findProductClass(10488, '부막')],
+    [8, null],
+  );
+}
 
 // 8. 간선 — calcTrunk 은 495,000 × share + 매출 × %. 예) share 0.6, 경기 300만 → 297,000 + 231,000
 const tA = calcTrunk({ tripCost: 495000, share: 0.6, sales: [{ amount: 3000000, rate: 7.7 }] });

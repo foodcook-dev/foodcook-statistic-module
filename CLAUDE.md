@@ -48,7 +48,7 @@ React 19 + TypeScript + Vite, `HashRouter`, TanStack Query + axios, zustand, Tai
 - 이 폴더는 위의 "페이지 추가 시 파일 배치 규칙" 대신 폴더 하나에 모은다: `api/`(목업 API) · `libs/`(calc · diff) · `hooks/` · `pages/` · `components/` · `config/labels.ts`(화면 용어).
 - UI는 cook-ui(`@foodcook/ui`, `@foodcook/ui/hooks`, `@foodcook/ui/lib/*`만 import)로 만든다. 색 · 글자는 토큰 클래스만(`bg-surface` · `text-fg-muted` · `t-body-14`), hex · `dark:` · 임의 값 클래스 · Tailwind 기본 팔레트 금지. 테마는 `<html data-theme>`. props 는 `node_modules/@foodcook/ui/dist/*.d.ts` 를 읽고 쓴다.
 - shadcn(`src/components/ui`)이나 기존 `components/modules` 를 이 폴더에서 가져오지 않는다(반대도 마찬가지).
-- 예외: 원가 보정 · 간선 규칙은 `src/settlement-guide/config/cost-overrides.ts` · `trunk.ts` 와 `libs/pb-calc.ts` 의 **데이터 · 순수 함수만** 가져온다(규칙 원본 하나 — 장한 마진 대시보드와 같이 씀).
+- 예외: 원가 보정 · 간선 규칙은 `src/settlement-guide/config/cost-overrides.ts` · `trunk.ts` 와 `libs/pb-calc.ts` 의 **데이터 · 순수 함수만** 가져온다(규칙 원본 하나 — 장한 마진 대시보드와 같이 씀). 브랜드 정산 규칙 요약 `settlement-guide/libs/brand-rules.ts` 와 그것이 쓰는 config(`incentives` · `jangsung-pb` · `partners` · `product-class`)도 **데이터 · 순수 함수만** 가져온다(확인: `scripts/check-brand-rules.ts`).
 - 화면 용어는 쉬운 말로(기본가 · 견적가 · 물류수수료 · 본사 장려금 · 최종 견적가 …) `config/labels.ts` 에 모은다.
 - 화면 문구(설명 · 안내 · 토스트 · 오류)는 존댓말 `~합니다` 체로 쓴다(`~요` · `~다` 체 쓰지 않기). 확인 질문은 `~하시겠습니까?`.
 - 마진 · 손해 판매는 실제 매입가로 계산하고, 계산서 매입가(백마진)는 표시 · 결재 비교용이다.

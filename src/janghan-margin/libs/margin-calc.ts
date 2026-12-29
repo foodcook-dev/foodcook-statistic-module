@@ -4,6 +4,7 @@ import { INCENTIVES } from '@/settlement-guide/config/incentives';
 import { JANGSUNG_BRANDS } from '@/settlement-guide/config/jangsung-pb';
 import { findOverride, type CostOverride } from '@/settlement-guide/config/cost-overrides';
 import { LOGISTICS_RULES } from '@/settlement-guide/config/partners';
+import { findProductClass, type ProductClass } from '@/settlement-guide/config/product-class';
 import { TRUNK_TRIP_COST, trunkRate } from '@/settlement-guide/config/trunk';
 import { calcTrunk, overrideCost, pct, won } from '@/settlement-guide/libs/pb-calc';
 import type { FranchiseIncentive, JangsungBrand } from '@/settlement-guide/types';
@@ -80,6 +81,10 @@ interface Rules {
   inc: IncRule | null;
   js: JangsungBrand | null;
   pbType: 'PB' | 'NB' | null;
+  /** NB 본사 지급 % — 브랜드 기본 또는 상품 별도 요율. 정성유통 브랜드가 아니면 null */
+  nbRate: number | null;
+  /** PB · NB 분류 예외(수기 정산 리스트) — 없으면 null */
+  cls: ProductClass | null;
   /** 원가 보정 — 없으면 null */
   override: CostOverride | null;
   /** 실제 원가(마진) · 본사에 보여 주는 매입가(본사 지급액) — 1개당 */
@@ -94,6 +99,7 @@ export function rulesOf(r: RawRow): Rules {
   // 김치찜 삼겹처럼 물류수수료 상품이 매출장려금(건당)에도 있으면 같은 돈이라 물류수수료로 한 번만 뺀다
   const inc = logi ? null : incentiveRule(r);
   const js = JS.get(r.brand) ?? null;
+  const cls = js ? findProductClass(r.productId, r.brand, r.quoteId) : null;
   const groups: Group[] = [];
   if (LOGI_BRANDS.has(r.brand)) groups.push('logistics');
   if (INC.has(r.brand)) groups.push('incentive');
@@ -103,8 +109,12 @@ export function rulesOf(r: RawRow): Rules {
     logi,
     inc,
     js,
-    // ERP 상품 타입 '전용' 이거나, 원가 보정에서 전용상품으로 정한 상품이면 PB 공식
-    pbType: js ? (r.productType === '전용' || override?.exclusive ? 'PB' : 'NB') : null,
+    // 분류 예외(product-class.ts)가 먼저. 없으면 ERP 상품 타입 '전용' 이거나 원가 보정에서 전용상품으로 정한 상품이 PB
+    pbType: js
+      ? (cls?.settleAs ?? (r.productType === '전용' || override?.exclusive ? 'PB' : 'NB'))
+      : null,
+    nbRate: js ? (cls?.nbRate ?? js.nbRate) : null,
+    cls,
     override,
     cost: oc ? oc.actual : r.unitCost,
     settle: oc ? oc.settle : r.unitCost,
@@ -142,7 +152,7 @@ export function trunkOf(t: TrunkPart | null) {
 function deduct(r: RawRow, rules: Rules, amount: number, qty: number, settle: number | null) {
   const d: Deductions = { ...ZERO, app: pct(amount, APP_FEE_RATE) };
   let known = true;
-  const { logi, inc, js, pbType } = rules;
+  const { logi, inc, js, pbType, nbRate } = rules;
   if (logi && r.storeType === 'franchise') {
     if (logi.kind === 'per_unit') d.logistics = logi.amount * qty;
     if (logi.kind === 'rate') d.logistics = pct(amount, logi.rate);
@@ -155,7 +165,7 @@ function deduct(r: RawRow, rules: Rules, amount: number, qty: number, settle: nu
       if (settle == null) known = false;
       else d.hq = amount - settle - pct(amount, js.pbMargin);
     }
-    if (pbType === 'NB' && js.nbRate) d.hq = pct(amount, js.nbRate);
+    if (pbType === 'NB' && nbRate) d.hq = pct(amount, nbRate);
     d.salesIncentive = pct(withoutVat(amount, r.taxType === 'taxable'), SALES_INCENTIVE_RATE);
   }
   return { d, known };
@@ -164,7 +174,7 @@ function deduct(r: RawRow, rules: Rules, amount: number, qty: number, settle: nu
 /** 계산 내역 문구 — 드로어 영수증 · 표 툴팁 */
 function basisOf(r: RawRow, rules: Rules): Basis[] {
   const b: Basis[] = [{ key: 'app', text: `식자재쿡 앱 사용료 ${APP_FEE_RATE}%` }];
-  const { logi, inc, js, pbType, override } = rules;
+  const { logi, inc, js, pbType, override, cls, nbRate } = rules;
   if (logi) {
     const how =
       logi.kind === 'per_unit'
@@ -207,13 +217,15 @@ function basisOf(r: RawRow, rules: Rules): Basis[] {
         key: 'hq',
         text:
           js.pbMargin != null
-            ? `PB 본사 지급액 — 판매금액 − 매입 − 판매금액 × ${js.pbMargin}%(장한 마진)`
+            ? `PB 본사 지급액 — 판매금액 − 매입 − 판매금액 × ${js.pbMargin}%(장한 마진)${cls ? ' · ERP 는 기본이지만 수기 정산 리스트대로 PB' : ''}`
             : 'PB 본사 지급액 — 없음',
       });
     else
       b.push({
         key: 'hq',
-        text: js.nbRate ? `NB 본사 지급액 — 판매금액의 ${js.nbRate}%` : 'NB 본사 지급액 — 없음',
+        text: nbRate
+          ? `NB 본사 지급액 — 판매금액의 ${nbRate}%${cls?.nbRate != null ? `(별도 요율 · 브랜드 기본 ${js.nbRate ?? 0}%)` : ''}${cls && cls.erpType === '전용' ? ' · ERP 는 전용이지만 수기 정산 리스트대로 NB' : ''}`
+          : 'NB 본사 지급액 — 없음',
       });
     b.push({
       key: 'salesIncentive',
