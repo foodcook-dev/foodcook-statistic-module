@@ -233,6 +233,19 @@ export default function PriceStep({
       const cost = settle ?? l.purchase;
       if (!isPb || l.mode === 'hidden' || price == null || !cost)
         return <span className="text-fg-muted">{JANGSUNG_SPLIT.none}</span>;
+      // 0원 소스(부막 등) — 매장에 0원으로 팔고 본사가 장한에 수수료를 주는 별도 구조라 나눌 금액이 없다
+      if (price <= 0)
+        return (
+          <Tooltip content={JANGSUNG_SPLIT.zeroHelp}>
+            <span
+              tabIndex={0}
+              className="t-caption-12 text-fg-muted inline-flex max-w-full items-center gap-1 truncate"
+            >
+              {JANGSUNG_SPLIT.zero}
+              <Info size={12} aria-hidden />
+            </span>
+          </Tooltip>
+        );
       const sp = jangsungPbSplit(price, cost, rate);
       const margin = Math.round(((price - cost) / price) * 1000) / 10;
       const tip = [
@@ -245,13 +258,16 @@ export default function PriceStep({
         .join(' · ');
       return (
         <Tooltip content={tip}>
-          <span tabIndex={0} className="inline-flex flex-col items-end leading-tight">
+          <span
+            tabIndex={0}
+            className="inline-flex max-w-full min-w-0 flex-col items-end overflow-hidden leading-tight"
+          >
             <span
-              className={`t-body-13 whitespace-nowrap ${sp.hq < 0 ? 'text-fg-danger font-semibold' : 'text-fg-strong'}`}
+              className={`t-body-13 max-w-full truncate ${sp.hq < 0 ? 'text-fg-danger font-semibold' : 'text-fg-strong'}`}
             >
               {JANGSUNG_SPLIT.short(sp.jangsung, sp.hq)}
             </span>
-            <span className="t-caption-12 text-fg-muted inline-flex items-center gap-1 whitespace-nowrap">
+            <span className="t-caption-12 text-fg-muted inline-flex max-w-full items-center gap-1 truncate">
               {JANGSUNG_SPLIT.relationShort(margin, rate)}
               <Info size={12} aria-hidden />
             </span>

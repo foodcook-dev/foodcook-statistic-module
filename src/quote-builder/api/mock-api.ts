@@ -2,6 +2,8 @@
 // 실데이터 JSON(../mock/*.json, real-data.ts)이 있으면 견적서 목록 · 상품은 실데이터를 쓰고,
 // 없으면 기존 목업(견적서 #321 하나)으로 대체한다.
 // 실제 API 가 생기면 이 파일의 함수 이름 · 반환 모양을 그대로 두고 안만 바꾼다.
+import { brandRulesForQuote } from '@/settlement-guide/libs/brand-rules';
+import { feeDefaultsFromRules, lineFeesFromRules } from '../libs/brand-defaults';
 import estimateJson from '@/mock/estimate_321.json';
 import feeJson from '@/mock/fee_settings.json';
 import franchisesJson from '@/mock/franchises_search.json';
@@ -227,17 +229,20 @@ export function realLineToQuoteLine(raw: RawLine, estimateId: number, index: num
 }
 
 async function realDraft(estimateId: number): Promise<QuoteDraft> {
-  const raws = await loadRealLines(estimateId);
+  const [raws, summary] = await Promise.all([loadRealLines(estimateId), findReal(estimateId)]);
+  // 물류수수료 · 장려금은 엑셀에 없어 백과사전 브랜드 규칙으로 채운다(규칙 없는 브랜드는 없음 그대로)
+  const franchise = summary?.franchise ?? '';
+  const rules = brandRulesForQuote(franchise, estimateId);
   return {
     estimateId,
-    lines: raws.map((r, i) => realLineToQuoteLine(r, estimateId, i)),
-    // 견적서 밖 주문 상품 · 물류수수료 · 장려금 설정은 엑셀에 없다 — 가짜 수수료가 합계에 섞이지 않게 비운다
+    lines: raws.map((r, i) => ({
+      ...realLineToQuoteLine(r, estimateId, i),
+      ...lineFeesFromRules(rules, franchise, r.productId, r.productType),
+    })),
+    // 견적서 밖 주문 상품은 엑셀에 없다
     extras: [],
     priceDefault: { mode: 'no_discount', value: null },
-    feeDefaults: {
-      logistics: { mode: 'none', value: null },
-      incentive: { mode: 'none', value: null },
-    },
+    feeDefaults: feeDefaultsFromRules(rules),
     settings: feeJson.assumptions as QuoteDraft['settings'],
   };
 }

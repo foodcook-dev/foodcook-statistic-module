@@ -35,6 +35,7 @@ import {
 } from '../hooks/useQuoteData';
 import { useQuoteEditor, useUnsaved } from '../hooks/useQuoteEditor';
 import { brandRulesForQuote } from '@/settlement-guide/libs/brand-rules';
+import { isDirectQuote } from '../libs/brand-defaults';
 import { calcQuote } from '../libs/calc';
 import { diffDrafts, draftsEqual } from '../libs/diff';
 
@@ -337,7 +338,7 @@ export default function EditorPage() {
             onFee={s.setFeeDefault}
             onPrice={s.setPriceDefault}
           />
-          <BrandRulesCard rules={rules} />
+          <BrandRulesCard rules={rules} direct={isDirectQuote(meta.data.franchiseName)} />
           <PriceStep
             draft={draft}
             base={applied.data}

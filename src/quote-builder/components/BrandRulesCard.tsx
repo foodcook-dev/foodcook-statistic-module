@@ -1,5 +1,5 @@
-// ② 위쪽 — 이 브랜드 정산 규칙(물류수수료 · 매출장려금 · 정성 브랜드). 한 줄 요약으로 접어 두고 눌러서 펼친다
-// 규칙 원본은 정산 백과사전 — 각 칸에 백과사전 링크(새 탭)를 단다
+// ② 위쪽 — 이 브랜드 정산 규칙. 백과사전 규칙으로 견적서 기본값 · 상품별 값을 채웠다는 요약 + 예외 목록 + 백과사전 링크
+// 견적서를 새로 만들면 바뀌는 값이라 규칙 설명은 백과사전에 두고, 여기에는 무엇을 넣었는지와 예외만 적는다
 import { useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronUp, ExternalLink } from 'lucide-react';
 import { Button, Card, Chip, Num, Tooltip } from '@foodcook/ui';
@@ -95,19 +95,6 @@ function Section({
   );
 }
 
-const Empty = ({ children }: { children: ReactNode }) => (
-  <p className="t-body-13 text-fg-muted">{children}</p>
-);
-
-function KVRow({ label, children }: { label: ReactNode; children: ReactNode }) {
-  return (
-    <div className="t-body-13 flex items-baseline justify-between gap-2">
-      <span className="text-fg-muted shrink-0">{label}</span>
-      <span className="text-fg-strong text-right font-semibold">{children}</span>
-    </div>
-  );
-}
-
 const Notes = ({ notes }: { notes: string[] }) =>
   notes.length ? (
     <ul className="t-caption-12 text-fg-muted flex list-disc flex-col gap-0.5 pl-4">
@@ -117,38 +104,40 @@ const Notes = ({ notes }: { notes: string[] }) =>
     </ul>
   ) : null;
 
-export default function BrandRulesCard({ rules }: { rules: BrandRuleSummary | null }) {
+export default function BrandRulesCard({
+  rules,
+  direct = false,
+}: {
+  rules: BrandRuleSummary | null;
+  /** 직영점 견적서 — 물류수수료를 넣지 않았다 */
+  direct?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const lg = rules?.logistics;
   const ic = rules?.incentive;
   const js = rules?.jangsung;
 
-  /** 접었을 때 한 줄 요약 */
-  const summary: { label: string; value: string }[] = rules
+  /** 견적서 기본값 · 상품별 값으로 넣은 것 — 한 줄 요약 */
+  const applied: string[] = rules
     ? [
-        {
-          label: T.logistics.title,
-          value: lg ? `${lg.items.length}개 상품 · ${T.where.franchise}` : T.jangsung.noValue,
-        },
-        {
-          label: T.incentive.title,
-          value: ic ? `${T.incentive.baseRate} ${ic.baseRate}%` : T.jangsung.noValue,
-        },
-        ...(js
-          ? [
-              {
-                label: T.jangsung.title,
-                value: [
-                  js.pbMargin != null ? `장한 몫 ${js.pbMargin}%` : null,
-                  js.nbRate != null ? `NB ${js.nbRate}%` : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · '),
-              },
-            ]
-          : []),
-      ]
+        ic && ic.baseRate > 0
+          ? T.applied.incentive(ic.baseRate)
+          : js?.nbRate != null
+            ? T.applied.nbRate(js.nbRate)
+            : T.applied.noIncentive,
+        lg ? (direct ? T.applied.logisticsDirect : T.applied.logistics(lg.items.length)) : null,
+        js?.pbMargin != null ? T.applied.pb(js.pbMargin) : null,
+      ].filter((v): v is string => !!v)
     : [];
+
+  /** 예외(상품별로 기본값과 다르게 넣은 것) 개수 */
+  const exceptionCount =
+    (lg && !direct ? lg.items.length : 0) +
+    (ic ? ic.perUnit.length + ic.ratePay.length + ic.excluded.length : 0) +
+    (js ? js.nbRateOverrides.length : 0);
+  const notes = [...(lg?.notes ?? []), ...(ic?.notes ?? []), ...(js?.notes ?? [])];
+  const mainGuide =
+    rules?.guidePath.incentive ?? rules?.guidePath.jangsung ?? rules?.guidePath.logistics;
 
   return (
     <Card>
@@ -158,21 +147,19 @@ export default function BrandRulesCard({ rules }: { rules: BrandRuleSummary | nu
             <Term help={T.titleHelp}>{T.title}</Term>
           </span>
           {rules ? (
-            <dl className="flex min-w-0 flex-1 flex-wrap items-center gap-x-5 gap-y-1">
-              {summary.map((it) => (
-                <div key={it.label} className="flex items-baseline gap-1.5">
-                  <dt className="t-body-13 text-fg-muted">{it.label}</dt>
-                  <dd className="t-body-14 text-fg-strong font-semibold">{it.value}</dd>
-                </div>
-              ))}
-            </dl>
+            <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="t-body-13 text-fg-muted">{T.appliedLabel}</span>
+              <span className="t-body-14 text-fg-strong font-semibold">{applied.join(' · ')}</span>
+              {exceptionCount > 0 && <Chip tone="info">{T.exceptionCount(exceptionCount)}</Chip>}
+            </span>
           ) : (
             <span className="flex min-w-0 flex-1 items-center gap-2">
               <Chip tone="neutral">{T.none}</Chip>
               <span className="t-caption-12 text-fg-muted">{T.noneHelp}</span>
             </span>
           )}
-          {rules && (
+          {rules && <GuideLink path={mainGuide} />}
+          {rules && (exceptionCount > 0 || notes.length > 0) && (
             <Button
               size="sm"
               variant="secondary"
@@ -180,42 +167,30 @@ export default function BrandRulesCard({ rules }: { rules: BrandRuleSummary | nu
               aria-expanded={open}
               onClick={() => setOpen((v) => !v)}
             >
-              {open ? T.close : T.open}
+              {open ? T.close : T.openExceptions}
             </Button>
           )}
         </div>
 
         {rules && open && (
-          <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
-            <Section
-              title={T.logistics.title}
-              help={T.logistics.term}
-              path={rules.guidePath.logistics}
-            >
-              {lg ? (
-                <>
-                  <KVRow label={T.logistics.target}>{lg.target}</KVRow>
-                  <KVRow label={T.logistics.where}>{lg.where}</KVRow>
+          <div className="flex flex-col gap-3">
+            <p className="t-caption-12 text-fg-muted">{T.exceptionIntro}</p>
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+              {lg && !direct && lg.items.length > 0 && (
+                <Section
+                  title={T.logistics.title}
+                  help={T.logistics.term}
+                  path={rules.guidePath.logistics}
+                >
                   <ItemList items={lg.items} label={T.logistics.items} help={T.logistics.term} />
-                  <Notes notes={lg.notes} />
-                </>
-              ) : (
-                <Empty>{js ? T.logistics.emptyJangsung : T.logistics.empty}</Empty>
+                </Section>
               )}
-            </Section>
-
-            <Section
-              title={T.incentive.title}
-              help={T.incentive.term}
-              path={rules.guidePath.incentive}
-            >
-              {ic ? (
-                <>
-                  <KVRow
-                    label={<Term help={T.incentive.baseRateHelp}>{T.incentive.baseRate}</Term>}
-                  >
-                    {ic.baseRate}% · {T.incentive.payDay(ic.payDay)}
-                  </KVRow>
+              {ic && ic.perUnit.length + ic.ratePay.length + ic.excluded.length > 0 && (
+                <Section
+                  title={T.incentive.title}
+                  help={T.incentive.term}
+                  path={rules.guidePath.incentive}
+                >
                   <ItemList
                     items={ic.perUnit}
                     label={T.incentive.perUnit}
@@ -231,55 +206,28 @@ export default function BrandRulesCard({ rules }: { rules: BrandRuleSummary | nu
                     label={T.incentive.excluded}
                     help={T.incentive.excludedHelp}
                   />
-                  <Notes notes={ic.notes} />
-                </>
-              ) : (
-                <Empty>{js?.nbRate != null ? T.incentive.emptyJangsung : T.incentive.empty}</Empty>
+                </Section>
               )}
-            </Section>
-
-            <Section
-              title={T.jangsung.title}
-              help={T.jangsung.term}
-              path={rules.guidePath.jangsung}
-            >
-              {js ? (
-                <>
-                  <KVRow
-                    label={
-                      js.pbMargin != null ? (
-                        <Term help={T.jangsung.pbMarginHelp(js.pbMargin)}>
-                          {T.jangsung.pbMargin}
-                        </Term>
-                      ) : (
-                        T.jangsung.pbMargin
-                      )
-                    }
-                  >
-                    {js.pbMargin != null ? `${js.pbMargin}%` : T.jangsung.noValue}
-                  </KVRow>
-                  <KVRow
-                    label={
-                      js.nbRate != null ? (
-                        <Term help={T.jangsung.nbRateHelp(js.nbRate)}>{T.jangsung.nbRate}</Term>
-                      ) : (
-                        T.jangsung.nbRate
-                      )
-                    }
-                  >
-                    {js.nbRate != null ? `${js.nbRate}%` : T.jangsung.noValue}
-                  </KVRow>
+              {js && js.nbRateOverrides.length > 0 && (
+                <Section
+                  title={T.jangsung.title}
+                  help={T.jangsung.term}
+                  path={rules.guidePath.jangsung}
+                >
                   <ItemList
                     items={js.nbRateOverrides}
                     label={T.jangsung.overrides}
                     help={T.incentive.ratePayHelp}
                   />
-                  <Notes notes={js.notes} />
-                </>
-              ) : (
-                <Empty>{T.jangsung.empty}</Empty>
+                </Section>
               )}
-            </Section>
+            </div>
+            {notes.length > 0 && (
+              <div className="flex flex-col gap-1">
+                <span className="t-caption-12 text-fg-strong font-semibold">{T.notesTitle}</span>
+                <Notes notes={notes} />
+              </div>
+            )}
           </div>
         )}
       </div>
