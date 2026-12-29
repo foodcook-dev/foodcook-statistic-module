@@ -1,4 +1,6 @@
 // 목업 API — src/mock/*.json 을 읽고, 작성 중 내용 · 결재 요청은 localStorage 에 둔다.
+// 실데이터 JSON(../mock/*.json, real-data.ts)이 있으면 견적서 목록 · 상품은 실데이터를 쓰고,
+// 없으면 기존 목업(견적서 #321 하나)으로 대체한다.
 // 실제 API 가 생기면 이 파일의 함수 이름 · 반환 모양을 그대로 두고 안만 바꾼다.
 import estimateJson from '@/mock/estimate_321.json';
 import feeJson from '@/mock/fee_settings.json';
@@ -6,12 +8,17 @@ import franchisesJson from '@/mock/franchises_search.json';
 import outsideJson from '@/mock/outside_90d.json';
 import productSalesJson from '@/mock/product_sales_2569.json';
 import salesJson from '@/mock/sales_90d.json';
-import { COST_OVERRIDES } from '@/settlement-guide/config/cost-overrides';
+import {
+  COST_OVERRIDES,
+  findOverride,
+  type CostOverride,
+} from '@/settlement-guide/config/cost-overrides';
 import { yieldCost } from '@/settlement-guide/libs/pb-calc';
 import type {
   ApprovalRequest,
   CostOverrideDraft,
   EstimateMeta,
+  EstimateSummary,
   FeeKind,
   FeeMode,
   FeeSetting,
@@ -20,6 +27,9 @@ import type {
   QuoteLine,
   SalesData,
 } from '../types';
+import { loadRealDiscounts, loadRealEstimates, loadRealLines, type RawLine } from './real-data';
+
+export { loadRealDataInfo, REAL_DATA_MISSING } from './real-data';
 
 const wait = <T>(v: T, ms = 150) => new Promise<T>((r) => setTimeout(() => r(v), ms));
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
@@ -67,7 +77,10 @@ const OVERRIDE_NAME: Record<number, string> = {
 
 function overrideDraft(productId: number, erpCost: number | null): CostOverrideDraft | null {
   const o = COST_OVERRIDES.find((x) => x.productId === productId);
-  if (!o) return null;
+  return o ? draftOf(o, erpCost) : null;
+}
+
+function draftOf(o: CostOverride, erpCost: number | null): CostOverrideDraft {
   const y = o.actual.kind === 'yield' ? o.actual : null;
   return {
     exclusive: o.exclusive,
@@ -165,6 +178,115 @@ function initialDraft(): QuoteDraft {
   };
 }
 
+/* ───────── 실데이터 → 화면 모델 ───────── */
+
+/** 실데이터 줄 id — 엑셀에 줄 id 가 없어 견적서ID × 100000 + 순번(같은 상품이 두 줄인 견적서가 있다) */
+const realLineId = (estimateId: number, index: number) => estimateId * 100000 + index + 1;
+
+/**
+ * 엑셀 「견적 상품」 → QuoteLine
+ * - 방식: 숨김 > 할인제외 > 고정마진율 ≠ 0 > 고정할인율 ≠ 0 > 견적특별가 > 0(직접입력) > 기본값(inherit)
+ *   (서버 가격설정방식과 같은 순서. 기존 목업 estimate_321.json 의 raw → price_mode 와도 같다)
+ * - 실제 매입가: 기준매입단가 우선, 0 이면 최근매입단가, 둘 다 0 이면 null
+ *   (엑셀 「견적가마진율」 · 기존 목업과 같은 기준)
+ * - 정산가 지정 규칙(settlement-guide/config/cost-overrides.ts)이 이 견적서 · 상품에 있으면 붙인다
+ */
+export function realLineToQuoteLine(raw: RawLine, estimateId: number, index: number): QuoteLine {
+  const erp = raw.masterPurchase || raw.recentPurchase || null;
+  const [mode, value]: [PriceMode, number | null] = raw.hidden
+    ? ['hidden', null]
+    : raw.noDiscount
+      ? ['no_discount', null]
+      : raw.marginRate !== 0
+        ? ['fixed_margin', raw.marginRate]
+        : raw.discountRate !== 0
+          ? ['fixed_discount', raw.discountRate]
+          : raw.specialPrice > 0
+            ? ['fixed_price', raw.specialPrice]
+            : ['inherit', null];
+  const o = findOverride(raw.productId, estimateId);
+  const costOverride = o ? draftOf(o, erp) : null;
+  return {
+    id: realLineId(estimateId, index),
+    productId: raw.productId,
+    name: raw.name,
+    category: raw.category,
+    // 엑셀에 공급사(임시사업자) 칸이 없다
+    company: '',
+    listPrice: raw.listPrice,
+    purchase: costOverride ? overrideActual(costOverride) : erp,
+    invoicePurchase: null,
+    invoiceMemo: '',
+    mode,
+    value,
+    logistics: { ...INHERIT },
+    incentive: { ...INHERIT },
+    costOverride,
+    productType: raw.productType,
+  };
+}
+
+async function realDraft(estimateId: number): Promise<QuoteDraft> {
+  const raws = await loadRealLines(estimateId);
+  return {
+    estimateId,
+    lines: raws.map((r, i) => realLineToQuoteLine(r, estimateId, i)),
+    // 견적서 밖 주문 상품 · 물류수수료 · 장려금 설정은 엑셀에 없다 — 가짜 수수료가 합계에 섞이지 않게 비운다
+    extras: [],
+    priceDefault: { mode: 'no_discount', value: null },
+    feeDefaults: {
+      logistics: { mode: 'none', value: null },
+      incentive: { mode: 'none', value: null },
+    },
+    settings: feeJson.assumptions as QuoteDraft['settings'],
+  };
+}
+
+/** 실데이터에서 견적서 하나 — 실데이터가 없거나 그 id 가 없으면 null */
+async function findReal(id: number): Promise<EstimateSummary | null> {
+  const list = await loadRealEstimates();
+  return list?.find((e) => e.id === id) ?? null;
+}
+
+/** 기존 목업(franchises_search.json) → EstimateSummary — 실데이터가 없을 때 목록용 */
+function mockSummaries(): EstimateSummary[] {
+  return franchisesJson.items.flatMap((f) =>
+    f.estimates.map((e) => {
+      const lines = est.id === e.id ? est.lines : [];
+      const count = (pt: string) => lines.filter((l) => l.product_type === pt).length;
+      return {
+        id: e.id,
+        franchise: f.name,
+        franchiseId: f.id,
+        contractType: e.contract_type,
+        status: (e.is_canceled
+          ? '취소'
+          : !e.is_contracted
+            ? '견적중(미계약)'
+            : '계약-적용중') as EstimateSummary['status'],
+        estimatedAt: e.estimated_at,
+        startDate: e.start_date || null,
+        endDate: e.end_date || null,
+        minOrder: e.minimum_order_amount,
+        lineCount: e.product_count,
+        typeCounts: { 기본: count('01'), 범용: count('02'), 전용: count('03') },
+        marginSetCount: lines.filter((l) => l.raw.margin_rate !== 0).length,
+        discountSetCount: lines.filter((l) => l.raw.discount_rate !== 0).length,
+        hiddenCount: lines.filter((l) => l.raw.is_hidden).length,
+        noDiscountCount: lines.filter((l) => l.raw.is_excepted_from_discount).length,
+        avgDiscountRate: null,
+        partners: e.partners,
+        storeCount: 0,
+      };
+    }),
+  );
+}
+
+/** 견적서 목록 — 실데이터가 있으면 302건, 없으면 기존 목업 */
+export async function listEstimates(): Promise<EstimateSummary[]> {
+  return wait((await loadRealEstimates()) ?? mockSummaries());
+}
+
 /* ───────── 조회 ───────── */
 
 export type FranchiseHit = {
@@ -180,8 +302,30 @@ export type FranchiseHit = {
   }[];
 };
 
-export function searchFranchises(keyword: string): Promise<FranchiseHit[]> {
+export async function searchFranchises(keyword: string): Promise<FranchiseHit[]> {
   const k = keyword.trim();
+  const real = await loadRealEstimates();
+  if (real) {
+    const byFranchise = new Map<number, FranchiseHit>();
+    for (const e of real) {
+      if (k && !e.franchise.includes(k)) continue;
+      const hit = byFranchise.get(e.franchiseId) ?? {
+        id: e.franchiseId,
+        name: e.franchise,
+        estimates: [],
+      };
+      hit.estimates.push({
+        id: e.id,
+        contractType: e.contractType,
+        startDate: e.startDate ?? '',
+        endDate: e.endDate ?? '',
+        statusLabel: e.status,
+        productCount: e.lineCount,
+      });
+      byFranchise.set(e.franchiseId, hit);
+    }
+    return wait([...byFranchise.values()]);
+  }
   const items = franchisesJson.items
     .filter((f) => !k || f.name.includes(k))
     .map((f) => ({
@@ -199,8 +343,32 @@ export function searchFranchises(keyword: string): Promise<FranchiseHit[]> {
   return wait(items);
 }
 
-export function getEstimateMeta(id: number): Promise<EstimateMeta> {
-  if (id !== est.id) return Promise.reject(new Error('견적서를 찾을 수 없습니다'));
+export async function getEstimateMeta(id: number): Promise<EstimateMeta> {
+  const real = await findReal(id);
+  if (real) {
+    const rules = (await loadRealDiscounts()).filter((d) => d.estimateId === id);
+    return wait({
+      id: real.id,
+      franchiseId: real.franchiseId,
+      franchiseName: real.franchise,
+      contractType: real.contractType,
+      // 날짜가 없으면 '' (EstimateMeta 는 string)
+      startDate: real.startDate ?? '',
+      endDate: real.endDate ?? '',
+      statusLabel: real.status,
+      partners: real.partners,
+      productCount: real.lineCount,
+      // 프랜차이즈 기본 수수료율(통합 · PB · NB)은 엑셀에 없다
+      defaults: { integrated: 0, pb: 0, nb: 0 },
+      categoryRules: rules.map((d) => ({
+        category: d.category,
+        rate: d.rate,
+        partner: d.partner,
+        note: d.tempCompany ? `${d.kind} · 임시사업자 ${d.tempCompany}만` : d.kind,
+      })),
+    });
+  }
+  if (id !== est.id) throw new Error('견적서를 찾을 수 없습니다');
   return wait({
     id: est.id,
     franchiseId: est.franchise.id,
@@ -222,8 +390,12 @@ export function getEstimateMeta(id: number): Promise<EstimateMeta> {
 }
 
 /** 지금 적용 중인 내용(승인된 마지막 안) */
-export function getApplied(id: number): Promise<QuoteDraft> {
-  return wait(read<QuoteDraft>(KEY.applied(id)) ?? initialDraft());
+export async function getApplied(id: number): Promise<QuoteDraft> {
+  const saved = read<QuoteDraft>(KEY.applied(id));
+  if (saved) return wait(saved);
+  if (await findReal(id)) return wait(await realDraft(id));
+  if (id !== est.id) throw new Error('견적서를 찾을 수 없습니다');
+  return wait(initialDraft());
 }
 
 /** 작성 중 내용 — 없으면 적용 중 내용에서 시작 */

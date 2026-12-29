@@ -54,6 +54,8 @@ export interface QuoteLine {
   costOverride: CostOverrideDraft | null;
   /** 목업 예시 줄 */
   synthetic?: boolean;
+  /** 상품타입(기본 · 범용 · 전용) — 실데이터 견적서에만 있다. PB/NB 대조용 */
+  productType?: ProductType;
 }
 
 /** 정산가 지정하기 — 규칙 원본은 settlement-guide/config/cost-overrides.ts. 마진은 purchase(실제 원가)로 계산한다 */
@@ -208,3 +210,49 @@ export interface ApprovalRequest {
 }
 
 export type Role = 'writer' | 'approver';
+
+/* ───────── 실데이터 견적서 목록(cook-replay 엑셀 → mock/*.json) ───────── */
+
+export type EstimateStatus =
+  | '계약-적용중'
+  | '계약-시작전'
+  | '계약-기간만료'
+  | '계약-종료일없음'
+  | '견적중(미계약)'
+  | '취소';
+export type ProductType = '기본' | '범용' | '전용';
+
+export interface EstimateSummary {
+  /** 견적서ID */
+  id: number;
+  /** 프랜차이즈 */
+  franchise: string;
+  franchiseId: number;
+  /** 계약서양식 */
+  contractType: string;
+  status: EstimateStatus;
+  /** ISO */
+  estimatedAt: string;
+  /** YYYY-MM-DD */
+  startDate: string | null;
+  endDate: string | null;
+  /** 최소주문금액 */
+  minOrder: number;
+  /** 견적상품수 */
+  lineCount: number;
+  /** 기본 · 범용 · 전용 상품수 */
+  typeCounts: Record<ProductType, number>;
+  /** 마진율지정상품수 */
+  marginSetCount: number;
+  /** 할인율지정상품수 */
+  discountSetCount: number;
+  hiddenCount: number;
+  /** 할인제외상품수 */
+  noDiscountCount: number;
+  /** 평균할인율(%) */
+  avgDiscountRate: number | null;
+  /** 판매파트너 */
+  partners: string[];
+  /** 소속매장수(테스트제외) — 견적서가 아니라 프랜차이즈 기준 */
+  storeCount: number;
+}

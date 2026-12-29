@@ -53,6 +53,7 @@ React 19 + TypeScript + Vite, `HashRouter`, TanStack Query + axios, zustand, Tai
 - 화면 문구(설명 · 안내 · 토스트 · 오류)는 존댓말 `~합니다` 체로 쓴다(`~요` · `~다` 체 쓰지 않기). 확인 질문은 `~하시겠습니까?`.
 - 마진 · 손해 판매는 실제 매입가로 계산하고, 계산서 매입가(백마진)는 표시 · 결재 비교용이다.
 - 계산을 고치면 `npx tsx --tsconfig tsconfig.app.json scripts/check-quote-calc.ts` 로 기대값을 확인한다.
+- 실데이터 mock JSON(`src/quote-builder/mock/`, `scripts/build-quote-mock.py` 로 생성)은 gitignore · 파일로 전달 · 없어도 뜬다(기존 목업으로 대체 + `REAL_DATA_MISSING`). 개발 서버에서만 읽고 프로덕션 빌드에는 안 들어간다(`--mode quote-real` 빌드는 배포 금지).
 
 ## 정산 백과사전 (`src/settlement-guide/`) — 격리 규칙
 
