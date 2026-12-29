@@ -1,5 +1,7 @@
 // 화면에 보이는 말을 한 곳에 모은다 — 용어를 바꾸고 싶으면 이 파일만 고친다
 import type { ApprovalStatus, FeeKind, FeeMode, PriceMode } from '../types';
+// 견적서 목록 타입 — 직원1 데이터와 합칠 때 '../types' 로 옮긴다
+import type { EstimateStatus, ProductType } from '../api/estimate-list.stub';
 
 export const L = {
   listPrice: '기본가',
@@ -152,3 +154,57 @@ export const SETTINGS_LABEL = {
   basis: { title: '물류수수료 % 기준', estimate: '견적가 기준', purchase: '매입가 기준' },
   rounding: { title: '원 단위 처리', ten: '10원 올림', one: '1원 단위' },
 };
+
+/** 견적서 상태 — 목록 탭 · 칩. 탭 순서는 이 객체 순서를 따른다 */
+export const ESTIMATE_STATUS: Record<
+  EstimateStatus,
+  { label: string; tone: 'neutral' | 'pending' | 'success' | 'warning' | 'info'; help: string }
+> = {
+  '계약-적용중': {
+    label: '적용 중',
+    tone: 'success',
+    help: '계약 기간 안이라 매장 주문에 쓰이고 있습니다',
+  },
+  '계약-시작전': {
+    label: '시작 전',
+    tone: 'info',
+    help: '계약했지만 시작일이 아직 오지 않았습니다',
+  },
+  '견적중(미계약)': { label: '견적 중', tone: 'pending', help: '아직 계약하지 않은 견적서입니다' },
+  '계약-종료일없음': {
+    label: '종료일 없음',
+    tone: 'warning',
+    help: '계약했지만 종료일이 비어 있습니다. 종료일을 확인해야 합니다',
+  },
+  '계약-기간만료': { label: '기간 만료', tone: 'neutral', help: '계약 종료일이 지났습니다' },
+  취소: { label: '취소', tone: 'neutral', help: '취소한 견적서입니다' },
+};
+
+/** 상품 구분 — 상품 줄 뱃지 · 목록의 상품 수 */
+export const PRODUCT_TYPE: Record<
+  ProductType,
+  { className?: string; tone?: 'neutral' | 'info'; help: string }
+> = {
+  기본: { tone: 'neutral', help: '기본 상품입니다' },
+  범용: {
+    tone: 'info',
+    help: 'NB(범용) — 어느 매장이나 사는 일반 상품입니다',
+  },
+  전용: {
+    className: 'chip-teal',
+    help: 'PB(전용) — 이 프랜차이즈만 쓰는 상품입니다',
+  },
+};
+
+/** 견적서 목록 머리글 풀이 — "무엇인지 + 숫자 예시" */
+export const ESTIMATE_HELP = {
+  lines:
+    '견적서에 넣은 상품 수입니다. 아래 줄은 기본 · 범용 · 전용으로 나눈 수입니다. 예) 120 = 기본 80 · 범용 25 · 전용 15',
+  avgDiscount:
+    '상품마다 정한 할인율의 평균입니다. 예) 10% · 6% 두 상품이면 8.0%. 할인을 정한 상품이 없으면 – 로 보입니다',
+  settings:
+    '가격을 따로 정한 상품 수입니다. 예) 마진 3 · 할인 40 · 숨김 2 = 마진율로 정한 상품 3개, 할인율로 정한 상품 40개, 숨긴 상품 2개',
+  stores: '이 견적서 가격으로 주문하는 매장 수입니다. 예) 12곳',
+  period:
+    '계약 시작일 ~ 종료일입니다. 아래 줄은 오늘 기준 남은 기간입니다. 예) 2026-12-04 ~ 2029-12-04 · 35개월 남음',
+} as const;

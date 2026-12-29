@@ -24,9 +24,11 @@ import {
   L,
   PRICE_MODE,
   PRICE_MODE_ORDER,
+  PRODUCT_TYPE,
   priceModeHint,
   COST_TERM,
 } from '../config/labels';
+import type { ProductType } from '../hooks/useEstimateList';
 import { isBackMargin, priceDefaultOf } from '../libs/calc';
 import BackMarginBadge from './BackMarginBadge';
 import CostOverrideDialog from './CostOverrideDialog';
@@ -83,6 +85,21 @@ const head = (label: string, help?: string, sub?: string) => {
   );
 };
 
+/** 상품 구분(기본 · 범용 · 전용) — 직원1 데이터에서 QuoteLine.productType 으로 온다. 없으면 뱃지를 그리지 않는다 */
+const productTypeOf = (l: QuoteLine) =>
+  (l as QuoteLine & { productType?: ProductType }).productType;
+
+/** 표 높이 — 화면 높이에 맞춰 늘린다(위 고정 머리 · 합계 줄 몫을 뺀다) */
+function useGridHeight(mobile: boolean) {
+  const [vh, setVh] = useState(() => window.innerHeight);
+  useEffect(() => {
+    const on = () => setVh(window.innerHeight);
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+  return mobile ? 480 : Math.min(1100, Math.max(480, vh - 190));
+}
+
 const ARROW_DIR: Record<string, NavDir> = {
   ArrowUp: 'up',
   ArrowDown: 'down',
@@ -104,6 +121,7 @@ export default function PriceStep({
   focusLine,
 }: Props) {
   const mobile = useIsMobile();
+  const gridHeight = useGridHeight(mobile);
   const pd = priceDefaultOf(draft);
   const [keyword, setKeyword] = useState('');
   const [flash, setFlash] = useState<string | null>(null);
@@ -264,7 +282,19 @@ export default function PriceStep({
             )}
             {l.mode === 'hidden' && <Chip tone="neutral">숨김</Chip>}
           </span>
-          <span className="t-caption-12 text-fg-muted truncate">{l.category}</span>
+          <span className="t-caption-12 text-fg-muted flex max-w-full items-center gap-1">
+            {(() => {
+              const pt = productTypeOf(l);
+              if (!pt || pt === '기본') return null;
+              const t = PRODUCT_TYPE[pt];
+              return (
+                <Chip tone={t.tone} className={t.className} title={t.help}>
+                  {pt}
+                </Chip>
+              );
+            })()}
+            <span className="truncate">{l.category}</span>
+          </span>
         </div>
       ),
     },
@@ -631,8 +661,8 @@ export default function PriceStep({
             sort={sort}
             onSortChange={setSort}
             rowKey={(l) => String(l.id)}
-            rowHeight={52}
-            height={mobile ? 480 : 560}
+            rowHeight={48}
+            height={gridHeight}
             readOnly={readOnly}
             selection={readOnly ? undefined : sel}
             flashKey={flash}
