@@ -126,13 +126,12 @@ export function rulesOf(r: RawRow): Rules {
 const ZERO: Deductions = {
   app: 0,
   logistics: 0,
-  incentive: 0,
   hq: 0,
   salesIncentive: 0,
   trunk: 0,
 };
 export const sumDeductions = (d: Deductions) =>
-  d.app + d.logistics + d.incentive + d.hq + d.salesIncentive + d.trunk;
+  d.app + d.logistics + d.hq + d.salesIncentive + d.trunk;
 
 /** 간선비 — 트럭비(간선 매출 × 한 달 트럭비 %) + 매장별 간선 매출 × 간선업체 % */
 export function trunkOf(t: TrunkPart | null) {
@@ -145,20 +144,20 @@ export function trunkOf(t: TrunkPart | null) {
 }
 
 /**
- * 금액(amount) · 수량(qty)에서 빠지는 돈 — 1개당이면 판매가 · 1, 기간이면 순매출 · 수량.
+ * 금액(amount) · 수량(qty)에서 장한이 내는 돈 — 1개당이면 판매가 · 1, 기간이면 순매출 · 수량.
+ * 프랜차이즈 매출장려금은 식자재쿡이 본사에 내는 돈이라 빼지 않는다(정산 백과사전 용어 「매출장려금」).
+ * 정성유통 브랜드의 본사 지급액은 장한이 본사에 바로 내므로 뺀다.
  * PB 본사 지급액은 본사에 보여 주는 매입금액(settle)이 있어야 하므로 null 이면 hq 를 0 으로 두고 known=false.
  * settle 은 보통 실제 매입과 같고, 원가 보정 상품만 다르다(속리산김치 36,000 등).
  */
 function deduct(r: RawRow, rules: Rules, amount: number, qty: number, settle: number | null) {
   const d: Deductions = { ...ZERO, app: pct(amount, APP_FEE_RATE) };
   let known = true;
-  const { logi, inc, js, pbType, nbRate } = rules;
+  const { logi, js, pbType, nbRate } = rules;
   if (logi && r.storeType === 'franchise') {
     if (logi.kind === 'per_unit') d.logistics = logi.amount * qty;
     if (logi.kind === 'rate') d.logistics = pct(amount, logi.rate);
   }
-  if (inc?.kind === 'per_unit') d.incentive = inc.amount * qty;
-  if (inc?.kind === 'rate') d.incentive = pct(amount, inc.rate);
   if (js) {
     if (pbType === 'PB' && js.pbMargin != null) {
       // PB 본사 지급액 = 판매금액 − 본사에 보여 주는 매입 − 장한마진(판매금액 × 마진율)
@@ -193,15 +192,18 @@ function basisOf(r: RawRow, rules: Rules): Basis[] {
       b.push({ key: 'incentive', text: '매출장려금 — 물류수수료로 이미 빼서 따로 빼지 않음' });
   }
   if (inc) {
-    const text =
+    const how =
       inc.kind === 'excluded'
-        ? '매출장려금 — 매출제외(0원)'
+        ? '매출제외(0원)'
         : inc.kind === 'per_unit'
-          ? `매출장려금 — 건당 ${won(inc.amount)}원`
+          ? `건당 ${won(inc.amount)}원`
           : inc.base
-            ? `매출장려금 — 기본요율 ${inc.rate}%${inc.label ? ` (${inc.label})` : ''}`
-            : `매출장려금 — 요율지급 ${inc.rate}%`;
-    b.push({ key: 'incentive', text });
+            ? `기본요율 ${inc.rate}%${inc.label ? ` (${inc.label})` : ''}`
+            : `요율지급 ${inc.rate}%`;
+    b.push({
+      key: 'incentive',
+      text: `매출장려금 ${how} — 식자재쿡이 내는 돈이라 장한 마진에서 빼지 않음`,
+    });
   }
   if (js) {
     if (pbType === 'PB' && override?.exclusive)

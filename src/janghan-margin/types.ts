@@ -87,8 +87,6 @@ export interface Deductions {
   app: number;
   /** 물류수수료 — 가맹점만 */
   logistics: number;
-  /** 프랜차이즈 매출장려금 */
-  incentive: number;
   /** 프랜차이즈 본사 지급액(PB · NB) — 백과사전 "본사 지급액" */
   hq: number;
   /** 정성유통 장려금 2%(부가세 제외) */
@@ -99,7 +97,8 @@ export interface Deductions {
 
 /** 계산 내역 한 줄 — 드로어 영수증 · 툴팁 */
 export interface Basis {
-  key: keyof Deductions;
+  /** incentive — 매출장려금은 식자재쿡이 내는 돈이라 빼지 않고 계산 내역에만 보인다 */
+  key: keyof Deductions | 'incentive';
   text: string;
 }
 

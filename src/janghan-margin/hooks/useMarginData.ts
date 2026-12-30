@@ -69,7 +69,7 @@ async function load() {
 const sumOrNull = (vals: (number | null)[]) =>
   vals.some((v) => v == null) ? null : vals.reduce<number>((a, v) => a + (v ?? 0), 0);
 
-function toView(rows: MarginRow[], key: string): ViewRow {
+export function toView(rows: MarginRow[], key: string): ViewRow {
   const main = [...rows].sort((a, b) => b.q30 - a.q30)[0];
   const quotes = new Set(rows.map((r) => r.quoteName));
   return {

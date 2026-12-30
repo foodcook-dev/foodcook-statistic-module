@@ -17,7 +17,7 @@ function eq(name: string, got: unknown, want: unknown) {
   );
 }
 
-// 1. 사용자 예시 — 10,000원 · 매입 8,000원 · 물류 2% · 매출장려금 1% · 정성유통 장려금 2%
+// 1. 읽는 법 예시 — 10,000원 · 매입 8,000원 · 물류 2% · 본사 지급액 1% · 정성유통 장려금 2%
 const ex = simpleUnit(10000, 8000, [2, 1, 2]);
 eq('예시 장한 몫', ex.share, 9500);
 eq('예시 개당 마진', ex.margin, 1500);
@@ -35,11 +35,32 @@ const kimchiD = find(5040, '수국칼', (r) => r.storeType === 'direct');
 if (kimchiF) eq('매운김치분말 가맹 물류수수료/개', kimchiF.unit.deductions.logistics, 133600);
 if (kimchiD) eq('매운김치분말 직영 물류수수료/개', kimchiD.unit.deductions.logistics, 0);
 
-// 3. 김치찜 삼겹(10093) — 물류수수료 3,370원만, 매출장려금은 두 번 빼지 않음
+// 3. 김치찜 삼겹(10093) — 물류수수료 3,370원만(같은 돈인 매출장려금 건당은 두 번 빼지 않음)
 const pork = find(10093, '김치찜이최고야', (r) => r.storeType === 'franchise');
 if (pork) {
   eq('삼겹 물류수수료/개', pork.unit.deductions.logistics, 3370);
-  eq('삼겹 매출장려금/개', pork.unit.deductions.incentive, 0);
+  eq(
+    '삼겹 장한 몫 = 판매가 − 앱 − 물류',
+    pork.unit.share,
+    pork.unit.price - pork.unit.deductions.app - 3370,
+  );
+}
+
+// 3-1. 프랜차이즈 매출장려금은 식자재쿡이 내는 돈 — 장한 몫에서 빼지 않는다(밥풀떼기 기본요율 상품)
+const bap = all.find(
+  (r) => r.brand === '밥풀떼기' && r.counted && r.unit.price > 0 && !r.groups.includes('logistics'),
+);
+if (bap) {
+  eq(
+    `밥풀떼기 장한 몫 = 판매가 − 앱 (#${bap.productId})`,
+    bap.unit.share,
+    bap.unit.price - bap.unit.deductions.app,
+  );
+  eq(
+    '밥풀떼기 계산 내역에 매출장려금 안내',
+    bap.basis.some((b) => b.key === 'incentive' && b.text.includes('식자재쿡이 내는 돈')),
+    true,
+  );
 }
 
 // 4. 정성유통 PB — 한다솥 소불고기솥밥소스(10341) 23,500원 · 매입 5,830원 · 장한마진 10%
@@ -57,7 +78,7 @@ if (handa) {
   eq(
     '한다솥 개당 마진 = 장한마진 − 앱 − 정성유통 장려금',
     u.margin,
-    2350 - 1551 - u.deductions.salesIncentive,
+    2350 - u.deductions.app - u.deductions.salesIncentive,
   );
 }
 
@@ -85,7 +106,7 @@ if (kimchi) {
   eq(
     '속리산김치 개당 마진 = 장한 마진 3,360 + 차이 6,000 − 앱 − 정성유통 장려금',
     u.margin,
-    3360 + 6000 - pct(48000, 6.6) - u.deductions.salesIncentive,
+    3360 + 6000 - u.deductions.app - u.deductions.salesIncentive,
   );
   eq('속리산김치 12월 매입 = 30,000 × 수량', kimchi.p30.cost, 30000 * kimchi.q30);
 }
@@ -198,17 +219,16 @@ console.log('표시 건수', flagCount);
   );
 }
 
-// 10. 야채 매입가 추정 — 주문 시점 매입가가 없는 야채 줄은 판매금액 × 85%, 기록 없는 야채 상품은 매입가 없음
+// 10. 야채 매입가 추정 — 주문 시점 매입가가 없는 야채 줄은 판매금액 × 85%(기록 없는 야채 상품도 우선 임의로 같게)
 {
   const veg = all.filter((r) => r.partnerId === 1);
   const pure = veg.find((r) => r.es30 === r.q30 && r.q30 > 0 && r.r30 === 0);
   if (pure)
     eq(`야채 추정 매입 = 판매 × 85% (#${pure.productId})`, Math.round(pure.s30 * 0.85), pure.c30);
-  const unknown = veg.filter((r) => r.q30 > 0 && r.es30 === 0 && r.c30 === 0 && r.nc30 === r.q30);
-  eq('기록 없는 야채는 합계에서 뺌', unknown.filter((r) => r.counted).length, 0);
-  console.log(
-    `참고: 야채 추정 ${veg.filter((r) => r.es30 > 0).length}행 · 기록 없어 뺀 ${unknown.length}행`,
-  );
+  const unknown = veg.filter((r) => r.q30 > 0 && r.nc30 > 0);
+  eq('매입가 모르는 야채 수량 없음', unknown.length, 0);
+  eq('SCM 요청 목록에 야채 없음', veg.filter((r) => r.flags.includes('cost_missing')).length, 0);
+  console.log(`참고: 야채 추정 ${veg.filter((r) => r.es30 > 0).length}행`);
 }
 
 if (failed) {

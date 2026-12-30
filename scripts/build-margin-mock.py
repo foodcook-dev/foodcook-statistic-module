@@ -47,7 +47,7 @@ TRUNK_DAY_MOVE = {'2026-12-05': '2026-12-09'}
 TRUNK_DONE_STATUS = '배송완료'
 # 야채(장한유통(야채)) — 시세 상품이라 판매가가 크게 바뀌는데 주문 시점 매입가가 대부분 없다(2026-12-29 결정)
 # - 주문 시점 매입가가 없는 줄은 판매가의 85%(판매가 기준 마진 15%)로 매입가를 잡는다
-# - 12월에 매입가 기록이 한 번도 없는 야채 상품은 추정하지 않고 "매입가 없음"으로 합계에서 뺀다
+# - 12월에 매입가 기록이 한 번도 없는 야채 상품도 우선 임의로 같은 85% 로 잡는다(2026-12-30 — SCM 매입가를 받으면 바꾼다)
 VEG_PARTNER_ID = 1
 VEG_COST_RATIO = 0.85
 # 정산에서 빼는 특이 주문(담당자 확인 2026-12-29) — (배송일, 배송 상태)로 고른다(주문번호는 git 에 올리지 않는다)
@@ -161,19 +161,17 @@ def main(path, order_no_path, bundle_path):
     def in_period(ln):
         return D30 <= day(ln['base_date']) <= BASE_DATE
 
-    # 12월에 주문 시점 매입가 기록이 한 번이라도 있는 야채 상품 — 이 상품만 판매가로 매입가를 추정한다
+    # 12월에 주문 시점 매입가 기록이 한 번이라도 있는 야채 상품 — 없는 상품도 추정하되 1개 값은 견적서 매입가를 쓰지 않는다
     veg_known = {
         ln['product_id'] for ln in lines
         if ln['partner_id'] == VEG_PARTNER_ID and ln['line_type'] != 'refund' and ln['unit_cost'] and in_period(ln)
     }
 
     def veg_mode(ln):
-        """야채 줄의 매입가 방식 — 'actual' 주문 시점 · 'estimate' 판매가 × 85% · 'unknown' 모름, 야채가 아니면 None"""
+        """야채 줄의 매입가 방식 — 'actual' 주문 시점 · 'estimate' 판매가 × 85%, 야채가 아니면 None"""
         if ln['partner_id'] != VEG_PARTNER_ID:
             return None
-        if ln['unit_cost']:
-            return 'actual'
-        return 'estimate' if ln['product_id'] in veg_known else 'unknown'
+        return 'actual' if ln['unit_cost'] else 'estimate'
 
     def line_cost(ln):
         """주문 줄 1개당 매입가 — 묶음 낱개 × 수량 · 야채 추정 · 주문 시점(없으면 현재)"""
@@ -183,8 +181,6 @@ def main(path, order_no_path, bundle_path):
         mode = veg_mode(ln)
         if mode == 'estimate':
             return round((ln['unit_price'] or 0) * VEG_COST_RATIO) or None
-        if mode == 'unknown':
-            return None
         return ln['unit_cost'] or ln['current_unit_cost'] or None
 
     for ln in lines:
@@ -293,8 +289,9 @@ def main(path, order_no_path, bundle_path):
             unit_cost = bundle['cost']
             cost_source = 'bundle'
         if ln['partner_id'] == VEG_PARTNER_ID and pid not in veg_known:
-            # 매입가 기록이 없는 야채 — 견적서 매입가가 있어도 시세와 맞지 않아 쓰지 않는다
-            unit_cost, cost_source = None, 'none'
+            # 매입가 기록이 없는 야채 — 견적서 매입가는 시세와 맞지 않아 쓰지 않고, 우선 임의로 12월 평균 판매가 × 85%
+            unit_cost = round(avg_price * VEG_COST_RATIO) if avg_price else None
+            cost_source = 'veg_estimate' if unit_cost else 'none'
         elif ln['partner_id'] == VEG_PARTNER_ID and unit_cost is None and avg_price:
             # 매입가 기록은 있지만 견적서 매입가가 빈 야채 — 1개 값도 12월 평균 판매가 × 85% 로 잡는다
             unit_cost, cost_source = round(avg_price * VEG_COST_RATIO), 'veg_estimate'

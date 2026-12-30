@@ -133,7 +133,12 @@ export default function PageB() {
               storeBrand={trunkStoreBrand}
             />
           )}
-          <CheckLists check={result.check} maxHeight={420} />
+          <CheckLists
+            check={result.check}
+            maxHeight={420}
+            onOpen={setOpen}
+            selectedKey={open?.key}
+          />
           <NoticeCard meta={meta} />
         </>
       )}

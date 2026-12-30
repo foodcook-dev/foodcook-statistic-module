@@ -100,7 +100,7 @@ export default function PageA() {
             storeBrand={trunkStoreBrand}
           />
         )}
-        <CheckLists check={result.check} maxHeight={300} />
+        <CheckLists check={result.check} maxHeight={300} onOpen={setOpen} selectedKey={open?.key} />
       </div>
 
       <NoticeCard meta={meta} />

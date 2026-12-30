@@ -4,8 +4,13 @@ import { Card, CardHeader, Cell2, Chip, DataTable, Num, type Column } from '@foo
 import { won } from '@/settlement-guide/libs/pb-calc';
 import { FLAG } from '../config/labels';
 import BundleName from './BundleName';
-import type { MarginResult } from '../hooks/useMarginData';
+import { toView, type MarginResult, type ViewRow } from '../hooks/useMarginData';
 import type { MarginRow } from '../types';
+
+/** 확인 목록 한 줄 → 상품 상세(드로어). 여러 브랜드에서 팔린 상품이면 브랜드를 모두 적는다 */
+function viewOf(r: CheckRow, list: string): ViewRow {
+  return { ...toView(r.rows, `check|${list}|${r.key}`), brand: r.brands.join(' · ') };
+}
 
 /** 상품 하나로 묶은 확인 목록 한 줄 */
 interface CheckRow {
@@ -98,6 +103,7 @@ const lossCols: Column<CheckRow>[] = [
 ];
 
 function Block({
+  id,
   title,
   subtitle,
   rows,
@@ -105,7 +111,11 @@ function Block({
   tone,
   inTotal,
   maxHeight,
+  onOpen,
+  selectedKey,
 }: {
+  /** 목록 이름 — 같은 상품이 두 목록에 있어도 연 목록에만 선택 표시 */
+  id: string;
   title: string;
   subtitle: string;
   rows: CheckRow[];
@@ -114,6 +124,9 @@ function Block({
   /** 마진 합계에 들어가는 목록인지 */
   inTotal: boolean;
   maxHeight: number;
+  /** 행을 누르면 상품 상세를 연다 */
+  onOpen?: (view: ViewRow) => void;
+  selectedKey?: string;
 }) {
   return (
     <Card padded={false}>
@@ -143,6 +156,12 @@ function Block({
         columns={columns}
         rows={rows}
         rowKey={(r) => r.key}
+        onRowClick={onOpen && ((r) => onOpen(viewOf(r, id)))}
+        selectedKey={
+          selectedKey?.startsWith(`check|${id}|`)
+            ? selectedKey.slice(`check|${id}|`.length)
+            : undefined
+        }
         maxHeight={maxHeight}
         dense
         stickyHeader
@@ -156,9 +175,15 @@ function Block({
 export default function CheckLists({
   check,
   maxHeight = 360,
+  onOpen,
+  selectedKey,
 }: {
   check: MarginResult['check'];
   maxHeight?: number;
+  /** 행을 누르면 품목별 마진과 같은 상품 상세를 연다 */
+  onOpen?: (view: ViewRow) => void;
+  /** 지금 열린 상품 상세 key — 선택 행 표시 */
+  selectedKey?: string;
 }) {
   const lists = useMemo(
     () => ({
@@ -175,6 +200,7 @@ export default function CheckLists({
     <div className="flex flex-col gap-4">
       {lists.input.length > 0 && (
         <Block
+          id="input"
           inTotal={false}
           title="원가 입력 필요"
           subtitle={`${FLAG.cost_input.help} 예) 포클랜드오징어 — 원물 20kg 값 · 손질비 · 손질 후 나온 봉 수가 필요합니다.`}
@@ -182,9 +208,12 @@ export default function CheckLists({
           columns={base}
           tone="error"
           maxHeight={maxHeight}
+          onOpen={onOpen}
+          selectedKey={selectedKey}
         />
       )}
       <Block
+        id="cost"
         inTotal={false}
         title="SCM 에 매입가 요청"
         subtitle={`${FLAG.cost_missing.help} 판매가 많은 순입니다.`}
@@ -192,17 +221,23 @@ export default function CheckLists({
         columns={base}
         tone="error"
         maxHeight={maxHeight}
+        onOpen={onOpen}
+        selectedKey={selectedKey}
       />
       <Block
+        id="loss"
         inTotal={true}
         title="손해 판매"
-        subtitle="빠지는 돈과 매입가를 빼면 마이너스인 상품입니다. 손해가 큰 순입니다 — 판매가 조정 또는 매입가 오류를 확인해야 합니다."
+        subtitle="빠지는 돈과 매입가를 빼면 마이너스인 상품입니다. 손해가 큰 순입니다 — 판매가 조정 또는 매입가 오류를 확인해야 합니다. 상품을 누르면 계산 내역이 열립니다."
         rows={lists.loss}
         columns={lossCols}
         tone="error"
         maxHeight={maxHeight}
+        onOpen={onOpen}
+        selectedKey={selectedKey}
       />
       <Block
+        id="special"
         inTotal={false}
         title="별도 규칙이 필요한 상품"
         subtitle="판매가 0원(부막 0원 소스 등) · 수국칼 유니폼처럼 일반 공식이 맞지 않아 합계에서 뺀 상품입니다."
@@ -210,8 +245,11 @@ export default function CheckLists({
         columns={base}
         tone="warning"
         maxHeight={maxHeight}
+        onOpen={onOpen}
+        selectedKey={selectedKey}
       />
       <Block
+        id="non"
         inTotal={false}
         title="장한 외 파트너사 판매"
         subtitle={`싱싱 · 수랑 등 장한유통이 아닌 상품입니다. 12월 순매출 ${won(nonNet)}원을 합계에서 뺐습니다.`}
@@ -219,6 +257,8 @@ export default function CheckLists({
         columns={base}
         tone="neutral"
         maxHeight={maxHeight}
+        onOpen={onOpen}
+        selectedKey={selectedKey}
       />
     </div>
   );
