@@ -66,7 +66,7 @@ React 19 + TypeScript + Vite, `HashRouter`, TanStack Query + axios, zustand, Tai
 
 - `margin.html` → `src/janghan-margin/main.tsx` 로 따로 묶이는 진입점이다(라우트 `#/a` 시안 A · `#/b` 시안 B). 백과사전과 같은 격리 규칙을 따른다.
 - 예외: 규칙 원본을 하나로 두기 위해 `src/settlement-guide/config/*` · `libs/pb-calc.ts` · `types.ts` 의 **데이터 · 순수 함수만** 가져온다(컴포넌트는 가져오지 않는다).
-- 폴더 구성: `mock/`(v2.3 엑셀 집계 JSON) · `config/`(`rules.ts` 요율 · `labels.ts` 화면 용어) · `libs/margin-calc.ts`(계산) · `hooks/` · `components/` · `pages/`.
-- 계산 기준은 `docs/장한마진-대시보드-기준.md`. 계산을 고치면 `npx tsx --tsconfig tsconfig.app.json scripts/check-margin-calc.ts` 로 확인한다.
+- 폴더 구성: `mock/`(v2.3 엑셀 집계 JSON) · `api/`(`types.ts` 계약 · `mock-api.ts` 목업 API — 계산 · 거르기 · 정렬 · 페이지를 서버처럼 처리, 실제 API 가 생기면 안만 바꾼다) · `config/`(`rules.ts` 요율 · `labels.ts` 화면 용어) · `libs/margin-calc.ts`(계산) · `hooks/`(TanStack Query — `queries.ts`, 품목 표 · 확인 목록은 무한 스크롤, 상품 상세 주문 내역은 페이지 넘김) · `components/` · `pages/`.
+- 계산 기준은 `docs/장한마진-대시보드-기준.md`. 계산을 고치면 `npx tsx --tsconfig tsconfig.app.json scripts/check-margin-calc.ts` 로, 목업 API(거르기 · 정렬 · 페이지)를 고치면 `scripts/check-margin-api.ts` 로 확인한다.
 - 새 용어 · 계산 줄은 쉬운 말로 쓰고 ⓘ 툴팁에 "무엇인지 + 실제 숫자 예시"를 붙인다(`components/TermLabel.tsx`, 문구는 `config/labels.ts` 의 `TERM`).
-- 목데이터(`mock/rows.json` · `meta.json` · `orders.json`)는 용량이 크고 사내 판매 실데이터라 **전부 `.gitignore`** 로 올리지 않고 파일로 따로 전달한다. 없어도 빌드 · 화면이 떠야 한다(`import.meta.glob` 으로 읽고, 없으면 안내 배너). `rows.json` · `meta.json` 에는 매장명 · 주문번호를 넣지 않는다(간선 계산용 매장 id 는 넣는다). 이 진입점은 배포하지 않는다.
+- 목데이터(`mock/rows.json` · `meta.json` · `orders.json`, 수수료 없는 매장 `others-rows.json` · `others-meta.json` · `others-orders.json`)는 용량이 크고 사내 판매 실데이터라 **전부 `.gitignore`** 로 올리지 않고 파일로 따로 전달한다. 없어도 빌드 · 화면이 떠야 한다(`import.meta.glob` 으로 읽고, 없으면 안내 배너). `rows.json` · `meta.json` 에는 매장명 · 주문번호를 넣지 않는다(간선 계산용 매장 id 는 넣는다). 이 진입점은 배포하지 않는다.

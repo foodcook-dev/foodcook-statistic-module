@@ -11,7 +11,7 @@ import {
   TERM,
 } from '../config/labels';
 import { GROUP_LABEL } from '../config/rules';
-import type { ViewRow } from '../hooks/useMarginData';
+import type { ViewRow } from '../api/types';
 import FlagChip from './FlagChip';
 import OrderList from './OrderList';
 import TermLabel from './TermLabel';
@@ -152,7 +152,7 @@ function Body({ view }: { view: ViewRow }) {
       {row.trunk30 && <TrunkSection row={row} />}
 
       <Section title="주문 내역">
-        <OrderList key={row.key} rowKey={row.key} />
+        <OrderList key={row.key} rowKeys={[row.key]} />
       </Section>
 
       <Section title="정보">

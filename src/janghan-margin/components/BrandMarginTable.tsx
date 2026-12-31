@@ -1,7 +1,7 @@
 // 브랜드별 12월 순마진 — 행을 누르면 그 브랜드로 거른다
 import { Chip, DataTable, Num, type Column } from '@foodcook/ui';
 import { GROUP_LABEL } from '../config/rules';
-import type { BrandSummary } from '../hooks/useMarginData';
+import type { BrandSummary } from '../api/types';
 import { sumDeductions } from '../libs/margin-calc';
 
 const COLUMNS: Column<BrandSummary>[] = [

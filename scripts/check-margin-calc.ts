@@ -2,11 +2,18 @@
 // 기준: docs/장한마진-대시보드-기준.md · 목데이터: src/janghan-margin/mock (scripts/build-margin-mock.py)
 import meta from '../src/janghan-margin/mock/meta.json';
 import rows from '../src/janghan-margin/mock/rows.json';
-import { TRUNK_TRIP_COST, trunkRate } from '../src/settlement-guide/config/trunk';
+import { existsSync, readFileSync } from 'node:fs';
+import { TRUNK_TRIP_COST, trunkPending, trunkRate } from '../src/settlement-guide/config/trunk';
 import { findProductClass } from '../src/settlement-guide/config/product-class';
 import { calcTrunk, pct, truckRate, yieldCost } from '../src/settlement-guide/libs/pb-calc';
-import { calcRow, simpleUnit, sumPeriod } from '../src/janghan-margin/libs/margin-calc';
-import type { RawRow } from '../src/janghan-margin/types';
+import {
+  calcRow,
+  mergeTrunkDays,
+  rescaleTrunk,
+  simpleUnit,
+  sumPeriod,
+} from '../src/janghan-margin/libs/margin-calc';
+import type { MarginMeta, RawRow } from '../src/janghan-margin/types';
 
 let failed = 0;
 function eq(name: string, got: unknown, want: unknown) {
@@ -163,9 +170,14 @@ eq('수율 값 빠지면 null', yieldCost({ rawCost: 400000, processingCost: nul
 const tA = calcTrunk({ tripCost: 495000, share: 0.6, sales: [{ amount: 3000000, rate: 7.7 }] });
 eq('간선 예시 A', [tA.fixed, tA.regional], [297000, 231000]);
 eq(
-  '경북 6% · 경기 7.7% · 모르는 매장 경기',
-  [trunkRate(7454), trunkRate(7433), trunkRate(1)],
-  [6, 7.7, 7.7],
+  '경북 6% · 경기 7.7% · 강릉 7.7% · 제주 · 모르는 매장 0%(미정)',
+  [trunkRate(7454), trunkRate(7433), trunkRate(7612), trunkRate(7488), trunkRate(1)],
+  [6, 7.7, 7.7, 0, 0],
+);
+eq(
+  '간선비 미정 — 제주 · 모르는 매장',
+  [trunkPending(7488), trunkPending(1), trunkPending(7612)],
+  [true, true, false],
 );
 // 행 share 합 = 간선 나간 날 수, 간선비 합 = 495,000 × 날 수 + 매장별 % 합
 const days = meta.trunk.days;
@@ -229,6 +241,105 @@ console.log('표시 건수', flagCount);
   eq('매입가 모르는 야채 수량 없음', unknown.length, 0);
   eq('SCM 요청 목록에 야채 없음', veg.filter((r) => r.flags.includes('cost_missing')).length, 0);
   console.log(`참고: 야채 추정 ${veg.filter((r) => r.es30 > 0).length}행`);
+}
+
+// 11. 수수료 없는 매장(정산 대상 외) — mock/others-*.json 이 있을 때만(scripts/build-margin-mock-others.py)
+{
+  const dir = 'src/janghan-margin/mock/';
+  if (!existsSync(dir + 'others-rows.json') || !existsSync(dir + 'others-meta.json')) {
+    console.log('참고: others-rows.json 이 없어 수수료 없는 매장 확인은 건너뜁니다');
+  } else {
+    const oRows = JSON.parse(readFileSync(dir + 'others-rows.json', 'utf8')) as RawRow[];
+    const oMeta = JSON.parse(readFileSync(dir + 'others-meta.json', 'utf8')) as MarginMeta;
+    eq(
+      '수수료 없는 매장 원천 합계(판매 · 수량 · 환불)',
+      [
+        oRows.reduce((a, r) => a + r.s30, 0),
+        oRows.reduce((a, r) => a + r.q30, 0),
+        oRows.reduce((a, r) => a + r.r30, 0),
+      ],
+      [oMeta.totals.sales30, oMeta.totals.qty30, oMeta.totals.refund30],
+    );
+    const days = mergeTrunkDays(meta as MarginMeta, oMeta);
+    const merged = rescaleTrunk([...(rows as RawRow[]), ...oRows], days);
+    eq(
+      '간선 날 합치면 트럭비 몫 합 = 간선 횟수',
+      Math.round(merged.reduce((a, r) => a + (r.tr30?.share ?? 0), 0) * 1000) / 1000,
+      days.length,
+    );
+    // 정산 대상 외 엑셀에서 온 행 전부(정성유통 브랜드는 수수료 있는 매장으로 들어간다)
+    const o = merged.slice((rows as RawRow[]).length).map(calcRow);
+    eq(
+      '행 key 겹침 없음',
+      new Set([...all.map((r) => r.key), ...o.map((r) => r.key)]).size,
+      all.length + o.length,
+    );
+    // 계약 프랜차이즈 · 일반 식자재쿡은 앱 사용료만
+    const plain = o.filter(
+      (r) =>
+        (r.customerType === 'contract' || r.customerType === 'general') && r.groups.length === 0,
+    );
+    eq(
+      '계약 · 일반은 앱 사용료 말고 빠지는 돈 없음',
+      plain.filter(
+        (r) => r.p30.deductions.hq || r.p30.deductions.salesIncentive || r.p30.deductions.logistics,
+      ).length,
+      0,
+    );
+    // 정성유통(공통 견적서 · 부들파이터)은 정성유통 장려금 2%(부가세 제외) · 본사 지급액 없음
+    const js = o.find((r) => r.brand === '부들파이터' && r.taxType === 'taxable' && r.q30 > 0);
+    if (js)
+      eq(
+        `부들파이터 장려금 = 순매출 ÷ 1.1 × 2% (#${js.productId})`,
+        [js.p30.deductions.salesIncentive, js.p30.deductions.hq],
+        [pct(js.p30.net / 1.1, 2), 0],
+      );
+    eq(
+      '정성유통 공통 견적서 모두 장려금 대상',
+      o.filter((r) => r.quoteId === 320 && !r.groups.includes('jangsung')).length,
+      0,
+    );
+    // 사계절실비식당 양정점 속리산김치 — 안주일체 전용상품 · 본사에는 36,000원
+    const sk = o.find((r) => r.productId === 10034 && r.quoteId === 288);
+    if (sk)
+      eq(
+        '사계절 속리산김치 = 안주일체 PB · 정산가 36,000',
+        [sk.pbType, sk.override?.settle],
+        ['PB', 36000],
+      );
+    // 매입가 85% 추정은 야채만
+    eq(
+      '매입가 추정은 야채만',
+      o.filter((r) => r.flags.includes('cost_estimate') && r.partnerId !== 1).length,
+      0,
+    );
+    eq(
+      '제주 간선 행은 간선비 미정',
+      o.filter((r) => r.tr30 && '7488' in r.tr30.sales && !r.flags.includes('trunk_pending'))
+        .length,
+      0,
+    );
+    eq(
+      '정성유통 브랜드 줄은 모두 수수료 있는 매장',
+      o.filter((r) => r.customerType === 'jangsung' && r.segment !== 'fee').length,
+      0,
+    );
+    eq(
+      '공통 견적서는 프랜차이즈마다 브랜드가 따로(공통 견적서라는 브랜드 줄 없음)',
+      o.filter((r) => r.quoteId === 320 && r.brand === '정성유통 공통 견적서').length,
+      0,
+    );
+    console.log(
+      `참고: 공통 견적서 프랜차이즈 ${new Set(o.filter((r) => r.quoteId === 320).map((r) => r.brand)).size}곳`,
+    );
+    const t = sumPeriod(
+      o.filter((r) => r.counted && r.segment === 'nofee'),
+      'p30',
+    );
+    console.log(
+      `참고: 수수료 없는 매장 12월 순매출 ${t.net.toLocaleString()} · 순마진 ${t.margin.toLocaleString()} (${t.marginRate?.toFixed(2)}%)`,
+    );
+  }
 }
 
 if (failed) {

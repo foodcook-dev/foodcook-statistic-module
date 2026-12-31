@@ -6,19 +6,35 @@ import CheckLists from '../components/CheckLists';
 import TrunkSummary from '../components/TrunkSummary';
 import HowToRead from '../components/HowToRead';
 import KpiTiles from '../components/KpiTiles';
+import SegmentCompare from '../components/SegmentCompare';
 import MarginFilters from '../components/MarginFilters';
 import MarginWaterfall from '../components/MarginWaterfall';
 import NoticeCard from '../components/NoticeCard';
 import ProductMarginTable from '../components/ProductMarginTable';
 import ProductReceiptDrawer from '../components/ProductReceiptDrawer';
-import { DEFAULT_FILTERS, useMarginData, type ViewRow } from '../hooks/useMarginData';
+import type { ViewRow } from '../api/types';
+import { useMarginPage } from '../hooks/useMarginPage';
+import { useProductTable } from '../hooks/useProductTable';
 
 export default function PageA() {
-  const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const productsRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState<ViewRow>();
-  const { meta, missing, loading, error, result, brandOptions, brandGroups, trunkStoreBrand } =
-    useMarginData(filters);
+  const {
+    filters,
+    setFilters,
+    query,
+    tableOptions,
+    ready,
+    meta: metaRes,
+    summary,
+    missing,
+    loading,
+    error,
+    trunkStoreBrand,
+    trunkStoreOk,
+  } = useMarginPage();
+  const table = useProductTable(query, tableOptions, ready);
+  const meta = metaRes?.meta ?? undefined;
 
   if (missing)
     return (
@@ -28,7 +44,8 @@ export default function PageA() {
       </Banner>
     );
   if (error) return <Banner tone="error">목데이터를 불러오지 못했습니다.</Banner>;
-  if (loading || !result) return <EmptyState kind="nodata" title="불러오는 중입니다" />;
+  if (loading || !summary || !metaRes)
+    return <EmptyState kind="nodata" title="불러오는 중입니다" />;
 
   return (
     <div className="flex flex-col gap-4 lg:gap-6">
@@ -38,8 +55,9 @@ export default function PageA() {
           <MarginFilters
             filters={filters}
             onChange={setFilters}
-            brands={brandOptions}
-            brandGroups={brandGroups}
+            brands={summary.brandOptions}
+            brandGroups={metaRes.brandGroups}
+            othersReady={metaRes.othersReady}
           />
           {meta && (
             <p className="t-caption-12 text-fg-muted">
@@ -50,10 +68,11 @@ export default function PageA() {
         </Card>
       </div>
 
-      <KpiTiles t30={result.t30} t7={result.t7} />
+      <SegmentCompare segments={metaRes.segments} filters={filters} onChange={setFilters} />
+      <KpiTiles t30={summary.t30} t7={summary.t7} />
 
       <div className="flex flex-col gap-2">
-        <MarginWaterfall t={result.t30} />
+        <MarginWaterfall t={summary.t30} />
         <HowToRead />
       </div>
 
@@ -61,12 +80,12 @@ export default function PageA() {
         <div className="px-5 pt-4">
           <CardHeader
             title="브랜드별 12월 순마진"
-            count={`${result.brands.length}개`}
+            count={`${summary.brands.length}개`}
             subtitle="행을 누르면 그 브랜드로 걸러진 아래 품목 표로 내려갑니다. 브랜드를 풀려면 위에서 「브랜드 전체」를 고릅니다."
           />
         </div>
         <BrandMarginTable
-          brands={result.brands}
+          brands={summary.brands}
           selected={filters.brand}
           // 위 선택에서 이미 고른 브랜드를 눌러도 풀지 않는다 — 그 브랜드로 거르고 아래 품목 표로 내려간다
           onSelect={(brand) => {
@@ -82,11 +101,11 @@ export default function PageA() {
           <div className="px-5 pt-4">
             <CardHeader
               title="품목별 마진"
-              count={`${result.table.length}개`}
+              count={table.unfilteredTotal == null ? undefined : `${table.unfilteredTotal}개`}
               subtitle="1개당은 지금 견적서 판매가 기준, 7일 · 12월 순마진은 실제 판매금액 기준입니다. 행을 누르면 계산 내역이 열립니다."
             />
           </div>
-          <ProductMarginTable rows={result.table} onOpen={setOpen} selectedKey={open?.key} />
+          <ProductMarginTable table={table} onOpen={setOpen} selectedKey={open?.key} />
         </Card>
       </div>
 
@@ -95,12 +114,20 @@ export default function PageA() {
         {meta && (
           <TrunkSummary
             meta={meta}
-            t30={result.t30}
+            t30={summary.t30}
             brand={filters.brand}
             storeBrand={trunkStoreBrand}
+            storeOk={trunkStoreOk}
+            storeNames={metaRes.storeNames}
           />
         )}
-        <CheckLists check={result.check} maxHeight={300} onOpen={setOpen} selectedKey={open?.key} />
+        <CheckLists
+          query={query}
+          summary={summary}
+          maxHeight={300}
+          onOpen={setOpen}
+          selectedKey={open?.key}
+        />
       </div>
 
       <NoticeCard meta={meta} />

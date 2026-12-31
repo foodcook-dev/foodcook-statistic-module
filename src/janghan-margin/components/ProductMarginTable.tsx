@@ -1,29 +1,16 @@
 // 품목별 마진 표 — 1개당(판매가 → 장한 몫 → 마진)과 7일 · 12월 판매 · 순마진
-import { useMemo, useState } from 'react';
+// 정렬 · 표시(뱃지) 거르기는 서버에서 한다(useProductTable). 아래로 내리면 다음 50줄을 이어 부른다
+import { useMemo, useRef } from 'react';
 import { Cell2, DataTable, Num, type Column } from '@foodcook/ui';
+import { HIDDEN_FLAGS, type ViewRow } from '../api/types';
 import { STORE_TYPE_LABEL } from '../config/labels';
+import type { ProductTableState } from '../hooks/useProductTable';
 import BundleName from './BundleName';
 import FlagChip from './FlagChip';
-import { FlagFilterChips, FlagFilterHeader, type FlagSel } from './FlagFilter';
-import type { Flag } from '../types';
-import type { ViewRow } from '../hooks/useMarginData';
+import { FlagFilterChips, FlagFilterHeader } from './FlagFilter';
+import InfiniteMore from './InfiniteMore';
 import { sumDeductions } from '../libs/margin-calc';
 
-const SORT_VALUE: Record<string, (r: ViewRow) => number> = {
-  price: (r) => r.main.unit.price,
-  minus: (r) => sumDeductions(r.main.unit.deductions),
-  share: (r) => r.main.unit.share,
-  cost: (r) => r.main.unit.cost ?? -Infinity,
-  unitMargin: (r) => r.main.unit.margin ?? -Infinity,
-  rate: (r) => r.main.unit.marginRate ?? -Infinity,
-  q7: (r) => r.q7,
-  q30: (r) => r.q30,
-  margin7: (r) => r.margin7 ?? -Infinity,
-  margin30: (r) => r.margin30 ?? -Infinity,
-};
-
-/** 표시 칸에 안 그리는 표시 — 필터에서도 뺀다 */
-const HIDDEN_FLAGS: Flag[] = ['cost_fallback', 'bundle'];
 const visibleFlags = (r: ViewRow) => r.flags.filter((f) => !HIDDEN_FLAGS.includes(f));
 
 const COLUMNS: Column<ViewRow>[] = [
@@ -158,31 +145,24 @@ const COLUMNS: Column<ViewRow>[] = [
 ];
 
 export default function ProductMarginTable({
-  rows,
+  table,
   onOpen,
   selectedKey,
   maxHeight = 640,
 }: {
-  rows: ViewRow[];
+  table: ProductTableState;
   onOpen: (r: ViewRow) => void;
   selectedKey?: string | null;
   maxHeight?: number;
 }) {
-  const [sort, setSort] = useState('-margin30');
-  const [flagSel, setFlagSel] = useState<FlagSel>({ selected: [], mode: 'any' });
-
-  /** 지금 표에 있는 표시와 상품 수 — 많은 순 */
-  const flagOptions = useMemo(() => {
-    const n = new Map<Flag, number>();
-    for (const r of rows) for (const f of visibleFlags(r)) n.set(f, (n.get(f) ?? 0) + 1);
-    return [...n].map(([flag, count]) => ({ flag, count })).sort((a, b) => b.count - a.count);
-  }, [rows]);
+  const { sort, setSort, flagSel, setFlagSel, flagOptions, rows, pages } = table;
+  const wrap = useRef<HTMLDivElement>(null);
 
   /** 「표시」 칸 머리에 필터 아이콘 — 노션처럼 칸 머리에서 바로 고른다 */
   const columns = useMemo(
     () =>
       COLUMNS.map((c) =>
-        c.key === 'flags' && flagOptions.length
+        c.key === 'flags' && (flagOptions.length || flagSel.selected.length)
           ? {
               ...c,
               header: (
@@ -191,24 +171,8 @@ export default function ProductMarginTable({
             }
           : c,
       ),
-    [flagOptions, flagSel],
+    [flagOptions, flagSel, setFlagSel],
   );
-
-  const filtered = useMemo(() => {
-    const sel = flagSel.selected;
-    if (!sel.length) return rows;
-    return rows.filter((r) => {
-      const has = r.flags.some((f) => sel.includes(f));
-      return flagSel.mode === 'any' ? has : !has;
-    });
-  }, [rows, flagSel]);
-
-  const sorted = useMemo(() => {
-    const desc = sort.startsWith('-');
-    const get = SORT_VALUE[sort.replace(/^-/, '')];
-    if (!get) return filtered;
-    return [...filtered].sort((a, b) => (desc ? get(b) - get(a) : get(a) - get(b)));
-  }, [filtered, sort]);
 
   return (
     <div className="flex flex-col gap-2">
@@ -217,22 +181,42 @@ export default function ProductMarginTable({
           <FlagFilterChips
             value={flagSel}
             onChange={setFlagSel}
-            shown={filtered.length}
-            total={rows.length}
+            shown={table.total}
+            total={table.unfilteredTotal ?? 0}
           />
         </div>
       )}
-      <DataTable
-        columns={columns}
-        rows={sorted}
-        rowKey={(r) => r.key}
-        sort={sort}
-        onSortChange={setSort}
-        onRowClick={onOpen}
-        selectedKey={selectedKey}
-        maxHeight={maxHeight}
-        dense
-        empty={{ title: '조건에 맞는 상품이 없습니다' }}
+      <div
+        ref={wrap}
+        aria-busy={table.refetching}
+        className={table.refetching ? 'opacity-60 transition-opacity' : 'transition-opacity'}
+      >
+        <DataTable
+          columns={columns}
+          rows={rows}
+          rowKey={(r) => r.key}
+          loading={pages.isLoading}
+          error={pages.isError && !rows ? pages.error : undefined}
+          onRetry={() => pages.refetch()}
+          sort={sort}
+          onSortChange={setSort}
+          onRowClick={onOpen}
+          selectedKey={selectedKey}
+          maxHeight={maxHeight}
+          dense
+          empty={{ title: '조건에 맞는 상품이 없습니다' }}
+        />
+      </div>
+      <InfiniteMore
+        hasNextPage={pages.hasNextPage && !pages.isPlaceholderData}
+        isFetchingNextPage={pages.isFetchingNextPage}
+        fetchNextPage={pages.fetchNextPage}
+        error={pages.isFetchNextPageError}
+        loaded={rows?.length ?? 0}
+        total={table.total}
+        scrollIn={wrap}
+        watch={rows}
+        resetKey={JSON.stringify(table.query)}
       />
     </div>
   );

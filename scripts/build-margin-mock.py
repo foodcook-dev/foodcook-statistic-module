@@ -140,6 +140,7 @@ def main(path, order_no_path, bundle_path):
         return ln['store_type'] or 'unknown'
 
     agg = defaultdict(lambda: defaultdict(int))
+    apps = defaultdict(lambda: defaultdict(int))
     info = {}
     orders = defaultdict(list)
     # 간선 — 배송일 → 간선 전체 매출, 행 → {7 · 30: {배송일: 매출}, 매장: 매출, 수량}
@@ -234,6 +235,7 @@ def main(path, order_no_path, bundle_path):
                     t['store'][ln['store_id']] += sales
                     t['qty'] += qty
         mode = veg_mode(ln)
+        apps[key][ln['order_app'] or '앱 모름'] += sales  # 12월 주문 앱별 판매금액
         for suffix, on in (('30', True), ('7', in7)):
             if not on:
                 continue
@@ -326,6 +328,7 @@ def main(path, order_no_path, bundle_path):
                 'bundle': bundle,
                 'validFrom': day(rate['valid_from']).isoformat() if rate and rate['valid_from'] else None,
                 **{k: round(a[k]) for k in ('q7', 's7', 'r7', 'c7', 'nc7', 'fb7', 'es7', 'q30', 's30', 'r30', 'c30', 'nc30', 'fb30', 'es30')},
+                'app30': dict(apps[(pid, qid, st, card)]),
                 'tr7': trunk.get('tr7'),
                 'tr30': trunk.get('tr30'),
             }

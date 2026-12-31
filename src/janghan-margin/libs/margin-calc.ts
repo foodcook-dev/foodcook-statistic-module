@@ -5,21 +5,27 @@ import { JANGSUNG_BRANDS } from '@/settlement-guide/config/jangsung-pb';
 import { findOverride, type CostOverride } from '@/settlement-guide/config/cost-overrides';
 import { LOGISTICS_RULES } from '@/settlement-guide/config/partners';
 import { findProductClass, type ProductClass } from '@/settlement-guide/config/product-class';
-import { TRUNK_TRIP_COST, trunkRate } from '@/settlement-guide/config/trunk';
-import { calcTrunk, overrideCost, pct, won } from '@/settlement-guide/libs/pb-calc';
+import { TRUNK_TRIP_COST, trunkPending, trunkRate } from '@/settlement-guide/config/trunk';
+import {
+  calcJangsungIncentive,
+  calcTrunk,
+  overrideCost,
+  pct,
+  won,
+} from '@/settlement-guide/libs/pb-calc';
 import type { FranchiseIncentive, JangsungBrand } from '@/settlement-guide/types';
 import {
   APP_FEE_RATE,
   JANGHAN_PARTNER_IDS,
   LOGISTICS_BRAND_ALIAS,
   SALES_INCENTIVE_RATE,
-  withoutVat,
 } from '../config/rules';
 import type {
   Basis,
   Deductions,
   Flag,
   Group,
+  MarginMeta,
   MarginRow,
   PeriodResult,
   RawRow,
@@ -98,8 +104,13 @@ export function rulesOf(r: RawRow): Rules {
   const logi = LOGI.get(`${r.brand}|${r.productId}`) ?? null;
   // 김치찜 삼겹처럼 물류수수료 상품이 매출장려금(건당)에도 있으면 같은 돈이라 물류수수료로 한 번만 뺀다
   const inc = logi ? null : incentiveRule(r);
-  const js = JS.get(r.brand) ?? null;
-  const cls = js ? findProductClass(r.productId, r.brand, r.quoteId) : null;
+  // 사계절실비식당 양정점의 안주일체 전용상품처럼, 원가 보정에서 다른 브랜드 전용상품으로 정한 상품은 그 브랜드 규칙으로 정산한다
+  // 정성유통 공통 견적서 안 프랜차이즈는 브랜드가 제각각이라 견적서 쪽 이름(settleQuoteBrand)으로 찾는다
+  const js =
+    JS.get(r.brand) ??
+    (r.settleQuoteBrand ? JS.get(r.settleQuoteBrand) : undefined) ??
+    (override?.exclusive ? (JS.get(override.brand) ?? null) : null);
+  const cls = js ? findProductClass(r.productId, js.name, r.quoteId) : null;
   const groups: Group[] = [];
   if (LOGI_BRANDS.has(r.brand)) groups.push('logistics');
   if (INC.has(r.brand)) groups.push('incentive');
@@ -165,7 +176,7 @@ function deduct(r: RawRow, rules: Rules, amount: number, qty: number, settle: nu
       else d.hq = amount - settle - pct(amount, js.pbMargin);
     }
     if (pbType === 'NB' && nbRate) d.hq = pct(amount, nbRate);
-    d.salesIncentive = pct(withoutVat(amount, r.taxType === 'taxable'), SALES_INCENTIVE_RATE);
+    d.salesIncentive = calcJangsungIncentive(amount, r.taxType === 'taxable', SALES_INCENTIVE_RATE);
   }
   return { d, known };
 }
@@ -206,6 +217,11 @@ function basisOf(r: RawRow, rules: Rules): Basis[] {
     });
   }
   if (js) {
+    if (js.name !== r.brand)
+      b.push({
+        key: 'hq',
+        text: `${js.name} 전용상품 — ${r.quoteName} 견적서에 있지만 ${js.name} 정산 때 함께 정산합니다`,
+      });
     if (pbType === 'PB' && override?.exclusive)
       b.push({
         key: 'hq',
@@ -241,8 +257,13 @@ function basisOf(r: RawRow, rules: Rules): Basis[] {
     const one = (v: number) => `${v.toFixed(1).replace(/\.0$/, '')}%`;
     b.push({
       key: 'trunk',
-      text: `간선비 — 간선으로 보낸 물건값의 경기 ${one(truck + 7.7)} · 경북 ${one(truck + 6)}, 「12월」 순마진에서만 뺍니다`,
+      text: `간선비 — 간선으로 보낸 물건값의 경기 · 강릉 ${one(truck + 7.7)} · 경북 ${one(truck + 6)}, 「12월」 순마진에서만 뺍니다`,
     });
+    if (Object.keys(r.tr30.sales).some((id) => trunkPending(Number(id))))
+      b.push({
+        key: 'trunk',
+        text: `간선비 미정 — 제주 매장은 간선업체 금액을 아직 몰라 트럭비(${one(truck)})만 뺐습니다`,
+      });
   }
   return b;
 }
@@ -302,6 +323,10 @@ export function calcRow(r: RawRow): MarginRow {
   if (rules.override && rules.cost == null) flags.push('cost_input');
   else if (rules.cost == null || (r.q30 > 0 && p30.cost == null)) flags.push('cost_missing');
   if (r.tr30) flags.push('trunk');
+  if (r.tr30 && Object.keys(r.tr30.sales).some((id) => trunkPending(Number(id))))
+    flags.push('trunk_pending');
+  if (r.customerType === 'app_buyer') flags.push('app_buyer');
+  if (r.specialBusinessId) flags.push('special_price');
   if (unit.margin != null && unit.margin < 0) flags.push('loss');
   if (!r.inQuote) flags.push('not_in_quote');
   if (r.fb30 > 0) flags.push('cost_fallback');
@@ -313,7 +338,7 @@ export function calcRow(r: RawRow): MarginRow {
   const t30 = trunkOf(r.tr30);
   return {
     ...r,
-    key: `${r.productId}-${r.quoteId}-${r.storeType}-${r.cardPayment ? 'c' : 'n'}`,
+    key: r.rowKey ?? `${r.productId}-${r.quoteId}-${r.storeType}-${r.cardPayment ? 'c' : 'n'}`,
     groups: rules.groups,
     pbType: rules.pbType,
     unit,
@@ -344,6 +369,35 @@ export function calcRow(r: RawRow): MarginRow {
     flags,
     counted,
   };
+}
+
+// ── 간선 트럭비 다시 나누기 ───────────────────────────────────
+
+/**
+ * 수수료 있는 매장 · 없는 매장의 간선 날을 합친다 — 같은 트럭에 같이 실려 가므로 한 달 트럭비 % 는 둘을 합친 간선 매출로 정한다.
+ * 간선 날이 같으면 트럭 횟수는 그대로(12월은 수수료 없는 매장 간선 날이 모두 수수료 있는 매장 간선 날과 같다).
+ */
+export function mergeTrunkDays(...metas: (MarginMeta | undefined)[]): MarginMeta['trunk']['days'] {
+  const m = new Map<string, Record<string, number>>();
+  for (const meta of metas)
+    for (const d of meta?.trunk.days ?? []) {
+      const s = { ...(m.get(d.date) ?? {}) };
+      for (const [id, v] of Object.entries(d.sales)) s[id] = (s[id] ?? 0) + v;
+      m.set(d.date, s);
+    }
+  return [...m].sort(([a], [b]) => a.localeCompare(b)).map(([date, sales]) => ({ date, sales }));
+}
+
+/** 행의 트럭비 몫(share)을 합친 간선 날 기준으로 다시 계산한다 — share = 행 간선 매출 × 간선 횟수 ÷ 한 달 간선 매출 */
+export function rescaleTrunk(rows: RawRow[], days: MarginMeta['trunk']['days']): RawRow[] {
+  const month = days.reduce((a, d) => a + Object.values(d.sales).reduce((x, v) => x + v, 0), 0);
+  if (!month) return rows;
+  const fix = (t: TrunkPart | null) =>
+    t && {
+      ...t,
+      share: (Object.values(t.sales).reduce((a, v) => a + v, 0) * days.length) / month,
+    };
+  return rows.map((r) => (r.tr30 || r.tr7 ? { ...r, tr30: fix(r.tr30), tr7: fix(r.tr7) } : r));
 }
 
 // ── 합계 ────────────────────────────────────────────────────

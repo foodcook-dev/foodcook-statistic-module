@@ -1,7 +1,30 @@
 // 장한 마진 대시보드 타입 — 목데이터(mock/rows.json) 한 줄과 계산 결과
 
-/** 목데이터 한 줄 = 상품 × 견적서 × 가맹/직영 × 카드결제 (scripts/build-margin-mock.py) */
+/** 매장 묶음 — fee 수수료 있는 매장(정산 대상 50개 견적서) · nofee 수수료 없는 매장(정산 대상 외) */
+export type Segment = 'fee' | 'nofee';
+
+/** 손님 유형 — fee 수수료 있는 매장 · contract 계약 프랜차이즈(정산 없음) · general 식자재쿡(기관 포함) · jangsung 정성유통 브랜드 · app_buyer 앱 매입 거래처(2곳) */
+export type CustomerType = 'fee' | 'contract' | 'general' | 'jangsung' | 'app_buyer';
+
+/**
+ * 목데이터 한 줄 = 상품 × 견적서 × 가맹/직영 × 카드결제 (scripts/build-margin-mock.py)
+ * 수수료 없는 매장 = 상품 × (견적서 · 특별단가 사업자 · 일반 식자재쿡) × 손님 유형 (scripts/build-margin-mock-others.py)
+ */
 export interface RawRow {
+  /** 수수료 없는 매장 행만 — 행 key(`n:` 로 시작). 없으면 상품 · 견적서 · 가맹/직영 · 카드결제로 만든다 */
+  rowKey?: string;
+  /** 없으면 fee */
+  segment?: Segment;
+  /** 없으면 fee */
+  customerType?: CustomerType;
+  /** 1개당 기준 판매가의 출처 — 특별단가 · 기본가 · 카테고리 할인 · 파트너 할인 등(수수료 없는 매장만) */
+  priceSource?: string | null;
+  /** 특별단가 사업자 id — 사업자별 특별단가 줄만 */
+  specialBusinessId?: number | null;
+  /** 정산 규칙을 브랜드 대신 이 이름으로 찾는다 — 정성유통 공통 견적서처럼 견적서 하나를 여러 프랜차이즈가 같이 쓸 때 */
+  settleQuoteBrand?: string | null;
+  /** 12월 주문 앱별 판매금액 — 브랜드쿡 · 식자재쿡 */
+  app30?: Record<string, number>;
   productId: number;
   name: string;
   /** ERP 브랜드 표기 — 백과사전 브랜드명과 같게 맞춰 둔 값 */
@@ -114,7 +137,10 @@ export type Flag =
   | 'bundle'
   | 'cost_override'
   | 'cost_input'
-  | 'trunk';
+  | 'trunk'
+  | 'trunk_pending'
+  | 'app_buyer'
+  | 'special_price';
 
 /** 1개당 — 현재 판매가 기준 */
 export interface UnitResult {
