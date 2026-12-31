@@ -7,6 +7,9 @@ export const JANGSUNG_INTRO = [
   '정산 엑셀은 정성유통에서 쓰던 양식을 그대로 씁니다.',
 ];
 
+/** 정성유통 장려금 % — 모든 정성유통 브랜드의 전체 매출(PB + NB, 부가세 제외)에서 빠진다. 본사 지급액과 별도 */
+export const JANGSUNG_INCENTIVE_RATE = 2;
+
 export const JANGSUNG_BRANDS: JangsungBrand[] = [
   {
     id: 'osaka',
@@ -90,5 +93,42 @@ export const JANGSUNG_BRANDS: JangsungBrand[] = [
     nbRate: null,
     pbMargin: null,
     notes: ['물류수수료 · 매출장려금이 없습니다.'],
+  },
+  {
+    id: 'jangsung-common',
+    name: '정성유통 공통 견적서',
+    nbRate: null,
+    pbMargin: null,
+    notes: [
+      '쓰는 곳: 정성유통 거래 매장이 함께 쓰는 견적서(#320)입니다. 2026년 12월 기준 15곳으로, 민지슈퍼 4곳과 부산 · 울산 · 경남 · 경주 쪽 개별 식당 11곳(해물찜 · 고깃집 · 우동 · 중식 등)입니다.',
+      '본사 지급액은 없고 정성유통 장려금만 빠집니다.',
+    ],
+  },
+  {
+    id: 'budeul',
+    name: '부들파이터',
+    nbRate: null,
+    pbMargin: null,
+    notes: ['본사 지급액은 없고 정성유통 장려금만 빠집니다.'],
+  },
+  {
+    id: 'ents',
+    name: '엔츠노래타운',
+    nbRate: null,
+    pbMargin: null,
+    notes: [
+      '본사 지급액은 없고 정성유통 장려금만 빠집니다.',
+      '제주 매장은 간선업체가 파레트당 받는 금액을 아직 확인하지 못해 「간선비 미정」으로 둡니다.',
+    ],
+  },
+  {
+    id: 'sh',
+    name: '에스에이치',
+    nbRate: null,
+    pbMargin: null,
+    notes: [
+      '본사 지급액은 없고 정성유통 장려금만 빠집니다.',
+      '앱에서 매입하는 거래처에 가깝지만 정성유통 브랜드로 정산합니다.',
+    ],
   },
 ];

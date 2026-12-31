@@ -1,4 +1,4 @@
-// 간선 — 멀리 있는 매장(경기 · 경북 · 제주)으로 보내는 운송비. 장한 마진 대시보드 · 견적서가 같이 읽는다
+// 간선 — 멀리 있는 매장(경기 · 강원 · 경북 · 제주)으로 보내는 운송비. 장한 마진 대시보드 · 견적서가 같이 읽는다
 // 장한 창고 → 대구센터(1번 495,000원) → 간선업체가 가져가 매장에 배송(매출의 %)
 
 /** 간선 1번 보내는 비용(대구센터까지) */
@@ -12,11 +12,15 @@ export const TRUNK_REGIONS: Record<
   { label: string; rate: number | null; note: string }
 > = {
   gyeongbuk: { label: '경북 업체', rate: 6, note: '대구 · 경북' },
-  gyeonggi: { label: '경기 업체', rate: 7.7, note: '서울 · 경기 · 인천 · 대전' },
-  jeju: { label: '제주 업체', rate: null, note: '파레트당 업체가 정한 금액' },
+  gyeonggi: { label: '경기 업체', rate: 7.7, note: '서울 · 경기 · 인천 · 대전 · 강릉' },
+  jeju: {
+    label: '제주 업체',
+    rate: null,
+    note: '파레트당 업체가 정한 금액 — 아직 몰라 간선비 미정',
+  },
 };
 
-/** 간선 매장(매장 id) → 간선업체. 매장 이름은 넣지 않는다(git 에 올라감). 2026-12 기준 25곳 */
+/** 간선 매장(매장 id) → 간선업체. 매장 이름은 넣지 않는다(git 에 올라감). 2026-12 기준 수수료 있는 매장 25곳 + 수수료 없는 매장 2곳 */
 export const TRUNK_STORE_REGION: Record<number, TrunkRegion> = {
   // 경북 업체 — 대구 · 경산 · 포항
   6586: 'gyeongbuk',
@@ -45,6 +49,10 @@ export const TRUNK_STORE_REGION: Record<number, TrunkRegion> = {
   7602: 'gyeonggi',
   7639: 'gyeonggi',
   7640: 'gyeonggi',
+  // 수수료 없는 매장(정산 대상 외) — 강릉(부들파이터)도 인터웰로지스 7.7%(2026-12-30 확인)
+  7612: 'gyeonggi',
+  // 제주 — 파레트당 금액을 아직 몰라 간선비 미정
+  7488: 'jeju',
 };
 
 /**
@@ -54,6 +62,18 @@ export const TRUNK_STORE_REGION: Record<number, TrunkRegion> = {
  */
 export const TRUNK_PARTNER_IDS = [1, 2];
 
-/** 간선업체 % — 모르는 매장은 경기로 본다 */
-export const trunkRate = (storeId: number) =>
-  TRUNK_REGIONS[TRUNK_STORE_REGION[storeId] ?? 'gyeonggi'].rate ?? 0;
+/** 간선업체 — 표에 없는 매장은 null(간선비 미정) */
+export const trunkRegion = (storeId: number): TrunkRegion | null =>
+  TRUNK_STORE_REGION[storeId] ?? null;
+
+/** 간선업체 % — 제주(파레트당) · 표에 없는 매장은 0 으로 두고 「간선비 미정」으로 표시한다 */
+export const trunkRate = (storeId: number) => {
+  const region = trunkRegion(storeId);
+  return region ? (TRUNK_REGIONS[region].rate ?? 0) : 0;
+};
+
+/** 간선업체 % 를 아직 모르는 매장 — 제주 · 표에 없는 매장 */
+export const trunkPending = (storeId: number) => {
+  const region = trunkRegion(storeId);
+  return !region || TRUNK_REGIONS[region].rate == null;
+};

@@ -36,7 +36,8 @@ export interface CostOverride {
 export const COST_OVERRIDES: CostOverride[] = [
   {
     productId: 10034,
-    quoteIds: [277],
+    // 288 사계절실비식당 양정점 — 안주일체 대표가 운영하는 매장이라 안주일체 전용상품을 안주일체 정산에 함께 넣는다
+    quoteIds: [277, 288],
     brand: '안주일체',
     exclusive: true,
     actual: { kind: 'erp' },
@@ -52,6 +53,15 @@ export const COST_OVERRIDES: CostOverride[] = [
     actual: { kind: 'yield', rawCost: null, processingCost: null, units: null, rawLabel: '20kg' },
     settle: { kind: 'actual' },
     memo: '오징어 20kg 을 사서 손질 업체에 맡기면 10미 봉으로 돌아옵니다. ERP 에는 오징어값만 잡혀 손질비가 빠져 있어, 손질비까지 합친 실제 원가로 계산합니다.',
+  },
+  {
+    productId: 10019,
+    quoteIds: [288],
+    brand: '안주일체',
+    exclusive: true,
+    actual: { kind: 'erp' },
+    settle: { kind: 'actual' },
+    memo: '사계절실비식당 양정점 견적서에는 기본 상품으로 들어 있지만 안주일체 전용상품이라 안주일체 정산 때 함께 정산합니다.',
   },
 ];
 

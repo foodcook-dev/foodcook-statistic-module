@@ -29,6 +29,13 @@ export function calcPb(input: {
   return { sales, cost, profit: sales - cost, margin, payout: sales - cost - margin };
 }
 
+/** 부가세를 뺀 금액 — 과세는 ÷ 1.1, 면세는 그대로(반올림하지 않는다) */
+export const withoutVat = (amount: number, taxable: boolean) => (taxable ? amount / 1.1 : amount);
+
+/** 정성유통 장려금 — 부가세를 뺀 판매금액 × %(원 단위 반올림). 장한유통이 낸다. 장한 마진 대시보드와 같은 식 */
+export const calcJangsungIncentive = (sales: number, taxable: boolean, rate: number) =>
+  pct(withoutVat(sales, taxable), rate);
+
 /** 앱 수수료를 뗀 정산액 */
 export function calcAppFee(sales: number, rate: number) {
   const fee = pct(sales, rate);

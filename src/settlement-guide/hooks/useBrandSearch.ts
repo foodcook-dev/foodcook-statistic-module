@@ -2,7 +2,7 @@
 import { useMemo } from 'react';
 import { TERMS } from '../config/labels';
 import { INCENTIVES } from '../config/incentives';
-import { JANGSUNG_BRANDS } from '../config/jangsung-pb';
+import { JANGSUNG_BRANDS, JANGSUNG_INCENTIVE_RATE } from '../config/jangsung-pb';
 import { PARTNERS } from '../config/partners';
 import type { Term } from '../types';
 
@@ -71,7 +71,10 @@ function buildIndex(): BrandEntry[] {
     ].filter(Boolean);
     add(b.name, {
       kind: '정성유통 브랜드 정산',
-      summary: parts.length ? parts.join(' · ') : '물류수수료 · 매출장려금 없음',
+      summary: [
+        ...(parts.length ? parts : ['본사 지급 없음']),
+        `정성유통 장려금 ${rateText(JANGSUNG_INCENTIVE_RATE)}`,
+      ].join(' · '),
       to: `/jangsung?brand=${b.id}`,
     });
   }
